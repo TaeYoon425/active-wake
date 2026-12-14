@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 REMOTE = '''
 import json, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
+import os
+for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ[variable] = "1"
 name = "__UPLOAD__"
 source = next(p / name for p in (Path("/content"), Path.cwd(), Path("/")) if (p / name).is_file())
 job = Path(tempfile.mkdtemp(prefix="active-wake-"))
@@ -28,7 +31,7 @@ def launch(*args):
     if proc.wait():
         raise RuntimeError("Remote command failed: " + args[0])
 launch("-m", "unittest", "discover", "-s", "tests")
-launch("-m", "wake.run", *spec, "--out", "result", "--cache", "data")
+launch("-m", "__MODULE__", *spec, "--out", "result", "--cache", "data")
 shutil.make_archive(str(source.parent / "__RESULT__"), "zip", job / "result")
 print("Experiment archived.", flush=True)
 '''
@@ -41,16 +44,22 @@ def bundle(path, args):
                 if file.is_symlink():
                     raise ValueError(f"Unexpected symlink {file}")
                 z.write(file, file.relative_to(ROOT))
+        z.write(ROOT / "scripts" / "paired.py", "scripts/paired.py")
         z.write(ROOT / "requirements.txt", "requirements.txt")
         z.writestr("spec.json", json.dumps(args))
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    suite = p.add_mutually_exclusive_group()
+    suite.add_argument("--paired", action="store_true", help="Repeat the matched CFD timings")
+    suite.add_argument("--v2", action="store_true", help="Run the phase and CFD benchmark on CPU")
     p.add_argument("--gpu", choices=["T4", "L4", "A100"])
     p.add_argument("--output", type=Path, required=True, help="New local result directory")
     p.add_argument("experiment", nargs=argparse.REMAINDER, help="Use -- before experiment options")
     args = p.parse_args()
+    if (args.v2 or args.paired) and args.gpu:
+        p.error("The v2 performance comparison uses CPU only.")
     spec = args.experiment
     if spec[:1] == ["--"]:
         spec = spec[1:]
@@ -75,7 +84,11 @@ def main():
         root = Path(tmp)
         bundle(root / upload, spec)
         script = root / "run_remote.py"
-        script.write_text(REMOTE.replace("__UPLOAD__", upload).replace("__RESULT__", result))
+        module = "wake.benchmark" if args.v2 else "wake.run"
+        if args.paired:
+            module = "scripts.paired"
+        script.write_text(REMOTE.replace("__UPLOAD__", upload).replace("__RESULT__", result)
+                          .replace("__MODULE__", module))
         cli("new", *(["--gpu", args.gpu] if args.gpu else []))
         try:
             cli("upload", str(root / upload), upload)
@@ -84,6 +97,11 @@ def main():
             cli("download", result + ".zip", str(dest))
             with ZipFile(dest) as z:
                 required = {"summary.csv", "manifest.json", "tradeoff.png", "predictions.csv"}
+                if args.v2:
+                    required = {"summary.csv", "manifest.json", "comparison.png", "flow.csv",
+                                "phase.npz", "observations.csv", "noise.csv", "errors.csv", "times.csv"}
+                if args.paired:
+                    required = {"paired_summary.csv", "pairs.csv", "system.json"}
                 if not required.issubset(z.namelist()) or z.testzip():
                     raise ValueError("Incomplete results")
                 if any(Path(f).is_absolute() or ".." in Path(f).parts for f in z.namelist()):

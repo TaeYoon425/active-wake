@@ -1,0 +1,13 @@
+{
+  "os": "Linux",
+  "architecture": "x86_64",
+  "python": "3.13.18",
+  "numpy": "2.4.6",
+  "scipy": "1.16.3",
+  "pairs": 10,
+  "fixed": [
+    84,
+    128,
+    180
+  ]
+}
