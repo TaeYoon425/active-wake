@@ -17,3 +17,7 @@ The seven 0.5 cases, including the failed Re 80 confirmation, are now developmen
 The submitted policy uses a 15-coefficient spatial and temporal model. It checks four variable-length lanes every five frames. A Reynolds-dependent nominal width comes from experiments on the seven development cases. The lane ends may move four parent cells either way around that width. A fixed rectangle uses the nominal width in each lane. The current-field ablation uses the same lane rule without a predictor. For the temporal regression comparison, replay the new trajectory from its initial field, fit the previous temporal model on that identical prefix and predict before revealing each next field.
 
 Time the coarsest qualifying uniform grid, 0.5 and 0.6. Use a shuffled cyclic order to balance positions in three rounds. Repeat the shared spin-up in isolation for timing and verify that its initial field and each timed trajectory match their stored counterparts. Report the Colab rerun independently. The timing subset overlaps the generalization suite.
+
+## Additional conditional timings
+
+The original six timed conditions do not include any of the three strict passes found in the 24-case study. To measure the cost in those particular cases, time all three strict passes (random60a, rapid60b, bursts60b) with the identical locked harness, three methods, three rounds and single thread. This subset is selected **after** scoring and includes only Re 60. It supplies no further evidence about the frequency of strict parity.
