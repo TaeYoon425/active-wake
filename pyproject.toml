@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "active-wake"
-version = "0.4.0"
-description = "Active wake phase inference and local grid refinement for 2D cylinder flow"
+version = "0.5.0"
+description = "Online velocity prediction and adaptive grid refinement for cylinder wakes"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -20,6 +20,7 @@ active-wake = "wake.simulate:main"
 active-wake-bench = "wake.benchmark:main"
 active-wake-cylinder = "wake.cylinder_bench:main"
 active-wake-sweep = "wake.sweep:main"
+active-wake-online = "wake.study:main"
 
 [tool.setuptools]
 packages = ["wake"]

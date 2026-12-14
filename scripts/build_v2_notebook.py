@@ -53,7 +53,8 @@ Expand each module to inspect or edit it. After a change, run that cell again be
              ROOT/"scripts"/"audit_v2.py"]
     for file in paths:
         if file.name in {"test_channel.py", "channel.py", "cylinder.py", "cylinder_bench.py", "local_focus.py",
-                         "regimes.py", "test_regimes.py", "sweep.py", "recurrence.py"}:
+                         "regimes.py", "test_regimes.py", "sweep.py", "recurrence.py",
+                         "study.py", "live.py", "driven.py", "online.py", "test_online.py"}:
             continue
         add("code", "%%writefile "+file.relative_to(ROOT).as_posix()+"\n"+file.read_text(),
             jupyter={"source_hidden": True})
