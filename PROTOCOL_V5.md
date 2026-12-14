@@ -24,3 +24,7 @@ Use the same deterministic inlet trace for every grid at one condition. Generate
 - Use a single CPU thread, warm each method, shuffle order and repeat the timed study at least three times per method. Keep all timings, frame errors, grid decisions and source hashes. Require repeatable numerical trajectories. Timings are paired by round. They do not measure variability between flow realizations.
 
 The primary operating point is fixed before the reported timing rounds. Development may use earlier tests and the first four inlet profiles. Reserve the final seed for the locked experiment. Report exploratory follow-ups separately.
+
+## Follow-up after the primary study
+
+The primary results met strict parity on the ramp at Re 60 and the chirp at Re 80. To test whether this carries to unrelated signals, use the locked solver from commit a4bf712 and the same benchmark from 1f777a2. Change only the two inlet traces to the random speed and skew generator with seeds 26061 and 26081, respectively. Run all six methods and three shuffled rounds per case against fresh 60-cell references. Keep the two follow-ups separate and report both outcomes. No controller, solver or threshold changes are allowed for these two runs.
