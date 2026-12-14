@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "active-wake"
-version = "0.5.0"
+version = "0.6.0"
 description = "Online velocity prediction and adaptive grid refinement for cylinder wakes"
 readme = "README.md"
 license = "Apache-2.0"
@@ -21,6 +21,7 @@ active-wake-bench = "wake.benchmark:main"
 active-wake-cylinder = "wake.cylinder_bench:main"
 active-wake-sweep = "wake.sweep:main"
 active-wake-online = "wake.study:main"
+active-wake-generalize = "wake.generalize:main"
 
 [tool.setuptools]
 packages = ["wake"]

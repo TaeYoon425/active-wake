@@ -57,13 +57,14 @@ def main():
     suite.add_argument("--paired", action="store_true", help="Repeat the matched CFD timings")
     suite.add_argument("--v2", action="store_true", help="Run the phase and CFD benchmark on CPU")
     suite.add_argument("--cylinder", action="store_true", help="Run local refinement on CPU")
+    suite.add_argument("--generalize", action="store_true", help="Evaluate the moving front on new inlets")
     suite.add_argument("--online", action="store_true", help="Test training-inclusive next-state prediction")
     suite.add_argument("--sweep", action="store_true", help="Compare Reynolds numbers and inlet profiles")
     p.add_argument("--gpu", choices=["T4", "L4", "A100"])
     p.add_argument("--output", type=Path, required=True, help="New local result directory")
     p.add_argument("experiment", nargs=argparse.REMAINDER, help="Use -- before experiment options")
     args = p.parse_args()
-    if (args.v2 or args.paired or args.cylinder or args.sweep or args.online) and args.gpu:
+    if (args.v2 or args.paired or args.cylinder or args.sweep or args.online or args.generalize) and args.gpu:
         p.error("The CFD performance comparison uses CPU only.")
     spec = args.experiment
     if spec[:1] == ["--"]:
@@ -98,12 +99,14 @@ def main():
             module = "wake.sweep"
         if args.online:
             module = "wake.study"
+        if args.generalize:
+            module = "wake.generalize"
         script.write_text(REMOTE.replace("__UPLOAD__", upload).replace("__RESULT__", result)
                           .replace("__MODULE__", module))
         cli("new", *(["--gpu", args.gpu] if args.gpu else []))
         try:
             cli("upload", str(root / upload), upload)
-            cli("exec", "--timeout", "7200" if args.sweep or args.online else "3000" if args.cylinder else "420", "-f", str(script))
+            cli("exec", "--timeout", "7200" if args.sweep or args.online or args.generalize else "3000" if args.cylinder else "420", "-f", str(script))
             dest = root / "result.zip"
             cli("download", result + ".zip", str(dest))
             with ZipFile(dest) as z:
@@ -116,11 +119,18 @@ def main():
                 if args.cylinder:
                     required = {"summary.csv", "times.csv", "manifest.json", "decisions.csv",
                                 "world.npz", "fixed.npz", "reactive.npz", "raw.npz"}
-                if args.sweep or args.online:
+                if args.sweep or args.online or args.generalize:
                     required = {"summary.csv","scores.csv","times.csv","samples.csv",
                                 "masks.csv","manifest.json"}
-                if args.online:
+                if args.online or args.generalize:
                     required.add("forecast.csv")
+                if args.generalize:
+                    options = argparse.ArgumentParser(add_help=False)
+                    options.add_argument("--group")
+                    options.add_argument("--repeats", type=int)
+                    remote, _ = options.parse_known_args(spec)
+                    if remote.repeats == 0 or (remote.repeats is None and remote.group != "timed"):
+                        required.discard("times.csv")
                 if not required.issubset(z.namelist()) or z.testzip():
                     raise ValueError("Incomplete results")
                 if any(Path(f).is_absolute() or ".." in Path(f).parts for f in z.namelist()):
