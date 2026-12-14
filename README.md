@@ -1,60 +1,60 @@
 # Active Wake
 
-**A phase model steers local grid refinement in a two-dimensional cylinder wake.** A C++17 lattice Boltzmann solver advances the flow. A Python controller estimates the vortex-shedding phase, predicts where short waves will develop, and moves a fine grid to those locations.
+**An experimental CFD solver for two-dimensional cylinder wakes.** A phase model selects two new velocity readings, forecasts where the wake will develop small scales and steers a moving fine grid. A separate, optional algorithm reuses part of a recently observed shedding cycle.
 
-[Open in Colab](https://colab.research.google.com/github/TaeYoon425/active-wake/blob/main/notebooks/ActiveWake_Cylinder.ipynb) · [Numerical method](METHOD_V3.md) · [Benchmark logs](benchmarks/v3) · [Apache-2.0](LICENSE)
+[Open in Colab](https://colab.research.google.com/github/TaeYoon425/active-wake/blob/main/notebooks/ActiveWake_Sweep.ipynb) · [Method](METHOD_V4.md) · [Test protocol](PROTOCOL_V4.md) · [Results and logs](benchmarks/v4) · [Apache-2.0](LICENSE)
 
-![Two simulated wake fields showing a fixed cylinder patch, moving tiles and selected probes](benchmarks/v3/convergence/wake.png)
+## Can it match uniform CFD and run faster?
 
-The green outlines enclose fine cells. A permanent patch protects the cylinder boundary. The controller chooses 24 additional half-diameter tiles from 72 candidates. The two yellow points mark the scalar readings used to update the phase estimate. Grid placement also uses the computed coarse velocity field.
+In version 0.4, local refinement met four error limits in **all seven primary cases**. It took 9–17% longer than the fastest qualifying uniform grid in the six unsteady cases on an ARM Mac. At Re 20 it selected the same base grid and produced identical diagnostics.
 
-## What changed in 0.3
+Adding cycle reuse gave **1.36–1.45×** the throughput of direct uniform integration in five developed wakes with constant inlet profiles. All five met the same limits. **No accelerated run matched or improved every individual error of the uniform solver.** The time saving comes mainly from reusing cycles. Applying that shortcut to the uniform solver was faster in four of five cases.
 
-The [previous version](V2.md) tested phase inference and global spectral refinement separately. Here they share one simulation. The controller predicts activity 0.2 diameter transit times ahead, blends it with a local spectral estimate and regrids **before** the next integration interval. The fine solution feeds back into the coarse flow and the next decision. The biological inspiration is selective sensing under a limited sampling budget.
+![Wake errors for direct integration and speed ratios for direct and cycle methods at each inlet](benchmarks/v4/comparison.png)
 
-In the primary test the grid had 20 cells per cylinder diameter, rising to 40 on **12.20%** of the channel area. Fine cells take two steps per coarse step. The base grid still runs everywhere. The current implementation saves computation while allocating a full fine buffer for indexing.
+### Direct integration
 
-## Results at Re = 100
+Each comparison uses the same single-threaded C++17 D2Q9 lattice Boltzmann kernel, initial field and physical time window. Uniform grids have 20, 30 or 40 cells per diameter. We select the fastest one meeting all four limits against a separate 60-cell solution. Wake velocity and mean drag each allow 1% relative error. Lift and downstream transverse velocity allow absolute RMSE of 0.05 and 0.02 in normalized units. [All four errors](benchmarks/v4/mac/scores.csv) are evaluated at matching times without phase adjustment.
 
-On a Colab CPU, predictive growth took **13.89 s** versus **20.25 s** for a uniform 30-cell grid. Its time-aligned wake velocity error fell from **0.571% to 0.486%**. That is a **1.46× speedup** and **14.9% lower relative L2 error** for this comparison. The uniform 40-cell grid was more accurate. Uniform 20 was faster.
+| Inlet | Uniform grid | Uniform wake error | Local wake error | Uniform time | Local time | Uniform / local |
+|---|---:|---:|---:|---:|---:|---:|
+| Re 20 | 20 | 0.157% | 0.157% | 0.716 s | 0.715 s | 1.00× |
+| Re 60 | 30 | 0.416% | 0.348% | 2.257 s | 2.487 s | 0.91× |
+| Re 80 | 30 | 0.475% | 0.691% | 2.243 s | 2.526 s | 0.89× |
+| Re 100 | 30 | 0.571% | 0.492% | 2.242 s | 2.447 s | 0.92× |
+| Re 150 | 30 | 0.823% | 0.622% | 2.233 s | 2.607 s | 0.86× |
+| Re 100, skewed | 30 | 0.553% | 0.500% | 2.226 s | 2.420 s | 0.92× |
+| Re 100, pulsating | 30 | 0.544% | 0.521% | 2.222 s | 2.419 s | 0.92× |
 
-| Method | Wake error | Median time | Range across 3 runs | Grid changes |
-|---|---:|---:|---:|---:|
-| Uniform 20 | 3.051% | 6.29 s | 5.71–6.63 s | 0 |
-| Uniform 30 | 0.571% | 20.25 s | 19.50–20.53 s | 0 |
-| Uniform 40 | 0.289% | 45.66 s | 45.46–46.27 s | 0 |
-| Fixed front | 1.058% | 12.80 s | 12.73–12.95 s | 0 |
-| Reactive front | 0.973% | 13.04 s | 13.02–13.17 s | 58 |
-| Predictive front | 0.998% | 13.27 s | 13.22–13.28 s | 52 |
-| **Predictive growth** | **0.486%** | **13.89 s** | **13.87–13.99 s** | **99** |
+The new controller varies the tile count according to predicted activity. At Re 60 and 80 this reduced wake error from **1.080% to 0.348%** and **1.608% to 0.691%** relative to the earlier 24-tile policy. The larger fine area costs time. The [previous Re 100 study](V3.md) used a different CPU and policy.
 
-![Errors and elapsed time measured on a Colab CPU](benchmarks/v3/colab/comparison.png)
+### Reusing cycles
 
-All methods use the same numerical kernel and initial flow. Uniform labels specify cells per diameter. The reference has 60. The field score covers 120 matching snapshots on a common diagnostic grid. The three [timing rounds](benchmarks/v3/colab/times.csv) shuffle execution order. Sensing, transfers, stepping and diagnostics count toward elapsed time. The predictive growth controller itself used a median 0.52 s including regridding.
+This follow-up experiment reran the uniform baseline alongside three variants on the same machine. The local solver reconstructed 63–71 of 200 output intervals using past observations and resumed numerical integration. The uniform variant used the same recurrence tests. Skipped intervals have **no new lattice steps**. Use direct integration when every step must be computed.
 
-The [manifest](benchmarks/v3/colab/manifest.json) reports separate preparation costs. Compilation took 2.39 s, initial flow development 28.13 s, training history collection 4.99 s and fitting 0.20 s. Charging the last two to a single predictive run brings its cost to 19.08 s before compilation and spin-up. Grid updates fell from 2.289 billion on uniform 40 to 547.5 million with predictive growth. The latter was 3.29× faster at a higher error.
+| Inlet | Uniform time | Local + reuse | Wake error with local + reuse | Local + reuse speedup | Including history and fit | Uniform + reuse speedup |
+|---|---:|---:|---:|---:|---:|---:|
+| Re 60 | 2.234 s | 1.566 s | 0.442% | 1.43× | 1.04× | 1.55× |
+| Re 80 | 2.258 s | 1.637 s | 0.761% | 1.38× | 1.01× | 1.53× |
+| Re 100 | 2.224 s | 1.641 s | 0.574% | 1.36× | 0.99× | 1.48× |
+| Re 150 | 2.928 s | 2.039 s | 0.695% | 1.44× | 1.10× | 1.41× |
+| Re 100, skewed | 2.768 s | 1.912 s | 0.577% | 1.45× | 1.02× | 1.77× |
 
-### How much did the forecast help?
+Ratios divide median uniform time by median candidate time across three shuffled rounds. Local reuse won 14 of 15 paired runs. Re 150 had substantial timing variation, with paired ratios of 0.95–1.44×. Adding only model fitting gives **1.29–1.39×** across the five cases. Charging all coarse history collection and fitting to one local run gives **0.99–1.10×**. All comparisons exclude common spin-up, compilation, reference generation, scoring and disk writes. [Timings](benchmarks/v4/cycles/times.csv) · [Accuracy and jump lengths](benchmarks/v4/cycles/scores.csv) · [Setup costs](benchmarks/v4/cycles/manifest.json)
 
-A [separate run with an 80-cell reference](benchmarks/v3/convergence/summary.csv) measured 0.500% for predictive growth, 0.609% for uniform 30 and 0.329% for uniform 40. The [matched comparison](benchmarks/v3/convergence/ablation.csv) held the tile budget and connected growth rule fixed. Replacing the forecast by current activity and its recent trend raised error to 0.775%. A time-averaged layout gave 1.053%. Adding the forecast reduced error by 35.5% relative to the live rule on that run.
+### A mixed inlet exposed a failure
 
-With a smooth front constraint, prediction slightly increased error compared with the reactive front. At the coarser 10-to-20 smoke-test resolution, a fixed front also beat predictive growth. These results depend on resolution, grid geometry and the metric. We highlighted predictive growth after comparing the variants.
+At Re 120 with simultaneous skew and pulsation, the default policy took 12.07 s versus 17.44 s on a Colab CPU. Its 1.073% wake error exceeded the 1% limit, so the [original test](benchmarks/v4/colab/scores.csv) has **no qualifying speedup**.
 
-### Independent numerical check
+We then raised the activity target from 70% to 80% on the Mac. On a later, non-overlapping window at the same inlet, the wake error fell from 1.207% to 0.603%. The uniform solver achieved 0.730%. The revised policy passed all four limits but took 2.760 s versus 2.371 s, or **0.86×**. This [follow-up](benchmarks/v4/mixed/scores.csv) keeps the original failure visible. The 80% target is optional. Cycle reuse is disabled for pulsating inlets.
 
-The [DFG 2D-2 benchmark](https://wwwold.mathematik.tu-dortmund.de/~featflow/en/benchmarks/cfdbenchmarking/flow/dfg_benchmark2_re100.html) supplies a separate finite-element reference. The [comparison](benchmarks/v3/colab/dfg.csv) uses the official level 6, dt4 force and probe series.
+These are resolution comparisons for a confined two-dimensional simulation. The finer solution has discretization error. The results do not establish accuracy for turbulent 3D flows or relative speed against another CFD package. See [external checks and limitations](METHOD_V4.md#what-the-comparison-can-establish).
 
-| Quantity | FEATFLOW | Predictive growth | Absolute relative difference |
-|---|---:|---:|---:|
-| Strouhal number | 0.301841 | 0.301060 | 0.259% |
-| Mean drag coefficient | 3.19589 | 3.23351 | 1.177% |
-| Peak positive lift coefficient | 0.98657 | 0.99288 | 0.640% |
+## Run a case
 
-The simulated outlet approximates the benchmark's natural outflow. Interface transfer lacks strict flux correction. The mean inlet–outlet mass flow gap was 0.0108% for predictive growth. This study covers one confined, periodic wake. All speed ratios refer to this project's CPU solver. We have no hardware timing for FEATFLOW or laboratory measurements.
+The [standalone notebook](notebooks/ActiveWake_Sweep.ipynb) includes source and tests. Select **Runtime → Run all** on a Colab CPU. The default case is Re 100. Set `CASE` to `all` for the primary sweep. Enable `CYCLE_STUDY` or `MIXED_RETEST` for the follow-ups.
 
-## Run it
-
-Use **Runtime → Run all** in the [standalone notebook](notebooks/ActiveWake_Cylinder.ipynb). For local runs use Python 3.10+ and a C++17 compiler on Linux or macOS. The native kernel builds in a temporary directory on first use. The cylinder experiment needs NumPy, SciPy and Matplotlib. It generates the flow locally.
+On macOS or Linux use Python 3.10+ and a C++17 compiler. The kernel compiles in a temporary directory on first use.
 
 ```bash
 git clone https://github.com/TaeYoon425/active-wake.git
@@ -62,47 +62,50 @@ cd active-wake
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
-active-wake-cylinder --out runs/cylinder --repeats 3
-python scripts/audit_cylinder.py runs/cylinder
-python scripts/ablate.py runs/cylinder
-python scripts/cylinder_report.py runs/cylinder
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+active-wake-sweep --cases re100 --out runs/example --reference-cache runs/ref --repeats 3
+python scripts/audit_sweep.py runs/example
 ```
 
-Open `runs/cylinder/viewer.html` offline to play all 100 intervals. The slider shows the cells, probes, prediction and simulated value. Run the ablation on the machine that produced the arrays so its replay uses the same compiler and floating-point behavior.
-
-For a quick installation check, use `--d 10 --spin 500 --repeats 1` with a fresh output path. Reproduce the finer reference check with `--reference-d 80 --repeats 1`. Vary `--budget` from 12 to 48 tiles. A full application run can also skip the reference and all comparators.
+For just the candidate solver, without generating reference solutions or running the benchmark, use the Python API.
 
 ```python
-from wake.cylinder import prelude, run
+from wake.regimes import CONDITIONS, adaptive, prepare, solve
+from wake.recurrence import accelerated
 
-start = prelude(d=20)
-trial = run(start, mode="raw", d=20, frames=200, budget=24)
-print(trial.elapsed, trial.updates)
-print(trial.maps.shape)  # 100 decisions, 6 rows, 12 columns
-print(trial.forces[-1])  # drag and lift coefficients
+start = prepare(CONDITIONS["re100"])
+direct = solve(start, 20, adaptive(start))
+hybrid, jump = accelerated(start, local=True)
+print(direct.seconds, hybrid.seconds, jump)
 ```
 
-The output keys are `raw` for predictive growth, `world` for predictive front, `reactive` for reactive front and `fixed` for fixed front. See [the methods](METHOD_V3.md) for the equations and validation window.
+## Reproduce the studies
 
-### Colab CLI and optional data check
+Use a new output directory per experiment. The reference cache can be shared between runs on the same build and machine. Add `--arrays` to the direct or cycle command to retain full diagnostic arrays. Use a fresh cache if you change the kernel.
 
 ```bash
-colab sessions
-python3 scripts/colab_run.py --cylinder --output runs/colab -- --repeats 3
-python scripts/audit_cylinder.py runs/colab
-python scripts/dfg_check.py runs/colab
-python scripts/cylinder_report.py runs/colab
+active-wake-sweep --out runs/mac --reference-cache runs/ref --repeats 3
+python scripts/cycle_study.py --out runs/cycles --reference-cache runs/ref
+python scripts/mixed_inlet.py --out runs/mixed --reference-cache runs/ref
 ```
 
-The CLI runner sends source, tests and configuration to a fresh CPU session. It downloads the results and closes that session. The DFG check downloads and verifies the official ZIP. For offline validation, supply `--reference path/to/20141124_dfg_bench2_official.zip`. Git contains summary tables, masks, timing rounds, plots and hashes. The audit reads the full numerical arrays generated by a run.
-
-### Tests and earlier studies
+For the additional CPU test, use the [Colab CLI](https://github.com/googlecolab/google-colab-cli) with an authenticated account. The runner creates a session, uploads the source and tests, downloads the results and stops the session.
 
 ```bash
-python -m unittest discover -s tests -p 'test_channel.py' -v
+python3 scripts/colab_run.py --sweep --output runs/colab -- --cases mixed120 --spin 1300 --repeats 3
+python scripts/report_sweep.py runs
+```
+
+The archived logs can also be checked offline. This recomputes the four scores, verifies source and data hashes, and checks timing and acceptance decisions. The extra test dependency supports the older neural sensing experiments.
+
+```bash
+for study in mac colab cycles mixed
+do
+    python scripts/audit_sweep.py "benchmarks/v4/$study"
+done
+python scripts/report_sweep.py
 python -m pip install -e '.[benchmark]'
 python -m unittest discover -s tests -v
-python scripts/build_v3_notebook.py
 ```
 
-[GRU sensing study](V1.md) · [Phase inference and periodic spectral solver](V2.md) · [Third-party data and dependencies](THIRD_PARTY.md) · [License](LICENSE)
+[Re 100 grid viewer and analysis](V3.md) · [Phase inference and spectral refinement](V2.md) · [GRU sensing](V1.md) · [Attribution](THIRD_PARTY.md) · [License](LICENSE)

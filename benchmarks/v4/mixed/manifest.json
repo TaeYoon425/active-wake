@@ -1,0 +1,59 @@
+{
+  "environment": {
+    "platform": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.2",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "numpy": "2.4.3",
+    "scipy": "1.17.1"
+  },
+  "methods": [
+    "uniform30",
+    "coverage70",
+    "coverage80"
+  ],
+  "repeats": 3,
+  "limits": {
+    "wake_l2": 0.01,
+    "drag_relative": 0.01,
+    "lift_rmse": 0.05,
+    "probe_rmse": 0.02
+  },
+  "source": {
+    "channel.cpp": "2aa782af00a53b4ed06387a832ae843b16eb5c6b3b4f17cda6366d0aacc34859",
+    "channel.py": "c6f722665b20cab253cf0f3330a1dd7a4b2bb076caf5b29bfc4e3718c40441d1",
+    "regimes.py": "259ce6ce24be195e27bd415870527ac845106ef485cb2f73477b7e3c0a5ad85f",
+    "sweep.py": "40a9708985938b23b176104b779624cfc651313ec931554a727a989ca18550ad",
+    "cylinder_bench.py": "72e8b46569ea923434331dfe30515b6555778fe64bbd61c4f45f64fea56af8c5",
+    "cylinder.py": "939d75ac3e0c370cc70a04a39d455e76fbee0b2090e2d05b5da2f7bceb2d93fa",
+    "local_focus.py": "f9dbbbcaa163d7c5c6afe85df4ff0cff83f19c973076256bcdd9d6fe58bb9ecc",
+    "phase.py": "7c4b2b5704ac980294f26b5630b7137584c00db875f63421255a88869c574b9a",
+    "data.py": "23eec67551e833af0d9fe94798e67cc12d98d6c88f5a16ce6810edfa3d3e0cfa"
+  },
+  "script": "cbd99a1458659db9cc488d95be94805e87515482c1fb518f141cdc6d85b1bc3b",
+  "cases": {
+    "calibration": {
+      "spin": 1300,
+      "fit_s": 0.07434029100113548,
+      "collect_s": 0.5975996250017488,
+      "phase_fit": 0.3031260528117544,
+      "reference_sha256": "2461f9c159f454b09015765f2cae57fec14a4f8385e8acf27a8484eed7dfcff3",
+      "cached": true
+    },
+    "later": {
+      "spin": 1700,
+      "fit_s": 0.07436795899775461,
+      "collect_s": 0.5419025410010363,
+      "phase_fit": 0.3010269205222064,
+      "reference_sha256": "741919a347c4912d9e559714aa2c362234d4024a07d730a92cff6724072b95cc",
+      "cached": false
+    }
+  },
+  "reference_d": 60,
+  "results": {
+    "samples.csv": "f4a7cc0705660063a42fccd01ac32be54ba9f206c191578e57361057bd10b9e6",
+    "scores.csv": "22a975982cc70cb241642c1b042311bdb95a8e215d19b0976038f4d6ed64ced7",
+    "summary.csv": "4b4b1680b53a298032332bb7c80d1800375f22cbacab41e7ddf77839c27e7432",
+    "times.csv": "58f21805e06b9aec22d71d11627b3e37fa3b3e77113eed176013e990a9969b88"
+  }
+}

@@ -1,0 +1,2 @@
+case,baseline,uniform_s,adaptive_s,uniform_error,adaptive_error,matched,strict,base_only,vs_fixed24
+mixed120,uniform30,17.438537683999982,12.071648572999948,0.007307198969797812,0.010734287122745632,False,False,False,

@@ -1,0 +1,5 @@
+case,method,matched,strict,speedup,with_fit
+calibration,coverage70,False,False,,
+calibration,coverage80,True,False,0.8866422086621603,0.8632892835990424
+later,coverage70,False,False,,
+later,coverage80,True,False,0.859306116963688,0.8367574362625332

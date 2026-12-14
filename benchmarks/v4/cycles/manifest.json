@@ -1,0 +1,81 @@
+{
+  "environment": {
+    "platform": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.2",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "numpy": "2.4.3",
+    "scipy": "1.17.1"
+  },
+  "repeats": 3,
+  "seed": 184,
+  "limits": {
+    "wake_l2": 0.01,
+    "drag_relative": 0.01,
+    "lift_rmse": 0.05,
+    "probe_rmse": 0.02
+  },
+  "cases": {
+    "re60": {
+      "reference_sha256": "88256335edc49ed267738ef44f921da06fb2f485d87f778a7c48747b90c32d2d",
+      "cached": true,
+      "fit_s": 0.06632233300115331,
+      "collect_s": 0.5148333340002864,
+      "spin_s": 3.1090162910004437
+    },
+    "re80": {
+      "reference_sha256": "bbc7305087ac0ffa96df321343997e7835ae081275775cb92849f3d20a77f775",
+      "cached": true,
+      "fit_s": 0.07857341699855169,
+      "collect_s": 0.5175590409999131,
+      "spin_s": 3.190125959001307
+    },
+    "re100": {
+      "reference_sha256": "6aaf8a385bbe3b16bd24e958afb1f368583791587a7225ca2ccf5dddb596d092",
+      "cached": true,
+      "fit_s": 0.08150825000120676,
+      "collect_s": 0.5149368339989451,
+      "spin_s": 3.078091208000842
+    },
+    "re150": {
+      "reference_sha256": "6621fb0c1cad111c877890b9158c1035bf9223b506517a8ec86ab00311c2216d",
+      "cached": true,
+      "fit_s": 0.09404024999821559,
+      "collect_s": 0.5244496670020453,
+      "spin_s": 3.1424541659980605
+    },
+    "skew100": {
+      "reference_sha256": "6cc9e7694f669ec705ceeeb3e2890e48d34fd86d9fa5db2ff5d9f5abf73bb3e9",
+      "cached": true,
+      "fit_s": 0.08269708400257514,
+      "collect_s": 0.7260397079990071,
+      "spin_s": 3.589277333001519
+    }
+  },
+  "methods": [
+    "uniform30",
+    "adaptive",
+    "cycle30",
+    "cycle_local"
+  ],
+  "reference_d": 60,
+  "source": {
+    "wake/channel.cpp": "2aa782af00a53b4ed06387a832ae843b16eb5c6b3b4f17cda6366d0aacc34859",
+    "wake/channel.py": "c6f722665b20cab253cf0f3330a1dd7a4b2bb076caf5b29bfc4e3718c40441d1",
+    "wake/regimes.py": "259ce6ce24be195e27bd415870527ac845106ef485cb2f73477b7e3c0a5ad85f",
+    "wake/sweep.py": "40a9708985938b23b176104b779624cfc651313ec931554a727a989ca18550ad",
+    "wake/cylinder_bench.py": "72e8b46569ea923434331dfe30515b6555778fe64bbd61c4f45f64fea56af8c5",
+    "wake/cylinder.py": "939d75ac3e0c370cc70a04a39d455e76fbee0b2090e2d05b5da2f7bceb2d93fa",
+    "wake/local_focus.py": "f9dbbbcaa163d7c5c6afe85df4ff0cff83f19c973076256bcdd9d6fe58bb9ecc",
+    "wake/phase.py": "7c4b2b5704ac980294f26b5630b7137584c00db875f63421255a88869c574b9a",
+    "wake/data.py": "23eec67551e833af0d9fe94798e67cc12d98d6c88f5a16ce6810edfa3d3e0cfa",
+    "wake/recurrence.py": "dd5151b8c89103cb51585e0ed221e830b81943173f1fb0868def288f4016a531",
+    "scripts/cycle_study.py": "053ad7871f94354beddca4f2d3b7de32d628eb6bc4f691b5e6b09ceed04a3f83"
+  },
+  "results": {
+    "samples.csv": "ebdc8142bc59f9cf21ef67f33e31c1eb91eed199d3115794417075d7c4462af6",
+    "scores.csv": "41d29375ef52b71b051f6d2f4b7dd62e262097b135f5f2328a2935d0ea3ee57b",
+    "summary.csv": "4e53cec03371a82a31c34df41ab21eceae61cb89c85267f28c2dcbd93392ae20",
+    "times.csv": "f85289ecddf0367f67a40d0b87bcf5e262d5a1a1b978a0e6a919022e21207ed9"
+  }
+}

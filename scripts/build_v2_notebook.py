@@ -52,7 +52,8 @@ Expand each module to inspect or edit it. After a change, run that cell again be
     paths = [*sorted((ROOT/"wake").glob("*.py")), *sorted((ROOT/"tests").glob("*.py")),
              ROOT/"scripts"/"audit_v2.py"]
     for file in paths:
-        if file.name in {"test_channel.py", "channel.py", "cylinder.py", "cylinder_bench.py", "local_focus.py"}:
+        if file.name in {"test_channel.py", "channel.py", "cylinder.py", "cylinder_bench.py", "local_focus.py",
+                         "regimes.py", "test_regimes.py", "sweep.py", "recurrence.py"}:
             continue
         add("code", "%%writefile "+file.relative_to(ROOT).as_posix()+"\n"+file.read_text(),
             jupyter={"source_hidden": True})

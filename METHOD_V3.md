@@ -1,6 +1,6 @@
 # Local refinement in a cylinder wake
 
-[Run the notebook](notebooks/ActiveWake_Cylinder.ipynb) · [Results](README.md) · [Simulation](wake/channel.cpp) · [Controller](wake/local_focus.py)
+[Run the notebook](notebooks/ActiveWake_Cylinder.ipynb) · [Results](V3.md) · [Simulation](wake/channel.cpp) · [Controller](wake/local_focus.py)
 
 ## Physical setup
 
