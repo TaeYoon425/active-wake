@@ -1,0 +1,95 @@
+{
+  "version": "0.5.0",
+  "source": {
+    "channel.cpp": "2aa782af00a53b4ed06387a832ae843b16eb5c6b3b4f17cda6366d0aacc34859",
+    "channel.py": "c6f722665b20cab253cf0f3330a1dd7a4b2bb076caf5b29bfc4e3718c40441d1",
+    "regimes.py": "259ce6ce24be195e27bd415870527ac845106ef485cb2f73477b7e3c0a5ad85f",
+    "sweep.py": "40a9708985938b23b176104b779624cfc651313ec931554a727a989ca18550ad",
+    "cylinder_bench.py": "72e8b46569ea923434331dfe30515b6555778fe64bbd61c4f45f64fea56af8c5",
+    "cylinder.py": "939d75ac3e0c370cc70a04a39d455e76fbee0b2090e2d05b5da2f7bceb2d93fa",
+    "local_focus.py": "f9dbbbcaa163d7c5c6afe85df4ff0cff83f19c973076256bcdd9d6fe58bb9ecc",
+    "phase.py": "7c4b2b5704ac980294f26b5630b7137584c00db875f63421255a88869c574b9a",
+    "data.py": "23eec67551e833af0d9fe94798e67cc12d98d6c88f5a16ce6810edfa3d3e0cfa",
+    "unsteady.cpp": "e5d72ab8ae042994204d6e87224070a5f1ef41931fd01ff5362c3abcc1f0fdf3",
+    "driven.py": "4ba0caf34f84d635aba337c1cdea4439cff519983504313ed785ad94fa754fba",
+    "online.py": "04e763bdd125bf64cdee45692bcb1ed9cf3207c63ef003c34f7ab5274807c5d4",
+    "live.py": "ba4d7ebf3326b9221033fa87def25c1e597a6736da779fd0a030f54b745f8904",
+    "study.py": "02b64d0012cf6f90dc1118285995b3c97ad918ba2f8fce007f0aa485830bd08c"
+  },
+  "repeats": 3,
+  "seed": 1583,
+  "environment": {
+    "platform": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.2",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "numpy": "2.4.3",
+    "scipy": "1.17.1"
+  },
+  "cases": {
+    "new60": {
+      "reynolds": 60,
+      "profile": "random",
+      "seed": 26061,
+      "spin_s": 3.148102333998395,
+      "history_s": 0.5293659160015523,
+      "initial_sha256": "d892f00268dd6c465a7c9ed13fc9da963d6d6149ffbc0b7d6912ef14d8d355f4",
+      "reference_sha256": "5a6a8690287923edf9da2dc205410b06bc39b084b3e111fad953dc3e1586dcab",
+      "reference_s": 19.721678165999037,
+      "cached": false
+    },
+    "new80": {
+      "reynolds": 80,
+      "profile": "random",
+      "seed": 26081,
+      "spin_s": 3.373788749999221,
+      "history_s": 0.5300879999995232,
+      "initial_sha256": "4df2d1a3876a64ea3cf632d15ca4c3c3919954ea94d1958b1b156b95e83f75da",
+      "reference_sha256": "7e77104ceffeb418cc5216e558d362e3bd3fcf2017a70c99e16d2c6a164c2e58",
+      "reference_s": 19.556989625001734,
+      "cached": false
+    }
+  },
+  "reference_d": 60,
+  "frames": 200,
+  "discard": 80,
+  "compile_s": 2.721916541999235,
+  "limits": {
+    "wake_l2": 0.01,
+    "drag_relative": 0.01,
+    "lift_rmse": 0.05,
+    "probe_rmse": 0.02
+  },
+  "methods": [
+    "uniform20",
+    "uniform30",
+    "uniform40",
+    "phase",
+    "live",
+    "world"
+  ],
+  "replication": false,
+  "results": {
+    "forecast.csv": "484414355b549a7f3fa582258ac58938d15f7c78204534d09098e7936d1d2834",
+    "masks.csv": "b146b777717993f359f0c6625fb75534a5251cf0cf7ebf57670967637c749308",
+    "samples.csv": "d0821bbbdb0fcb554397e0138e88d4521fbd145c3758c690f7e3bcac0e9a3178",
+    "scores.csv": "414b5a816cad43a7ede3cc560087083cdfd00988cc6c12e418795018da99eccf",
+    "summary.csv": "032ff6028f9d50e7a1c1b543910e7881cd5bac1669a5067317899631e422ee92",
+    "times.csv": "b477425e37b8a3d8d9b3242e2b5bd418e92a40ae9bf2d900494ebc769279683d"
+  },
+  "confirmation": {
+    "driver": "66e52bbd4fdba1fb54fc6afc590f60bf339682126cd5e438cae4a69a1dcf4d48",
+    "inlets": {
+      "new60": {
+        "reynolds": 60,
+        "profile": "random",
+        "seed": 26061
+      },
+      "new80": {
+        "reynolds": 80,
+        "profile": "random",
+        "seed": 26081
+      }
+    }
+  }
+}

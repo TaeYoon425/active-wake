@@ -1,0 +1,113 @@
+{
+  "version": "0.5.0",
+  "source": {
+    "channel.cpp": "2aa782af00a53b4ed06387a832ae843b16eb5c6b3b4f17cda6366d0aacc34859",
+    "channel.py": "c6f722665b20cab253cf0f3330a1dd7a4b2bb076caf5b29bfc4e3718c40441d1",
+    "regimes.py": "259ce6ce24be195e27bd415870527ac845106ef485cb2f73477b7e3c0a5ad85f",
+    "sweep.py": "40a9708985938b23b176104b779624cfc651313ec931554a727a989ca18550ad",
+    "cylinder_bench.py": "72e8b46569ea923434331dfe30515b6555778fe64bbd61c4f45f64fea56af8c5",
+    "cylinder.py": "939d75ac3e0c370cc70a04a39d455e76fbee0b2090e2d05b5da2f7bceb2d93fa",
+    "local_focus.py": "f9dbbbcaa163d7c5c6afe85df4ff0cff83f19c973076256bcdd9d6fe58bb9ecc",
+    "phase.py": "7c4b2b5704ac980294f26b5630b7137584c00db875f63421255a88869c574b9a",
+    "data.py": "23eec67551e833af0d9fe94798e67cc12d98d6c88f5a16ce6810edfa3d3e0cfa",
+    "unsteady.cpp": "e5d72ab8ae042994204d6e87224070a5f1ef41931fd01ff5362c3abcc1f0fdf3",
+    "driven.py": "4ba0caf34f84d635aba337c1cdea4439cff519983504313ed785ad94fa754fba",
+    "online.py": "04e763bdd125bf64cdee45692bcb1ed9cf3207c63ef003c34f7ab5274807c5d4",
+    "live.py": "ba4d7ebf3326b9221033fa87def25c1e597a6736da779fd0a030f54b745f8904",
+    "study.py": "02b64d0012cf6f90dc1118285995b3c97ad918ba2f8fce007f0aa485830bd08c"
+  },
+  "repeats": 3,
+  "seed": 1583,
+  "environment": {
+    "platform": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.2",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "numpy": "2.4.3",
+    "scipy": "1.17.1"
+  },
+  "cases": {
+    "ramp60": {
+      "reynolds": 60,
+      "profile": "ramp",
+      "seed": 0,
+      "spin_s": 3.1449225829965144,
+      "history_s": 0.5634067080027307,
+      "initial_sha256": "d613e0a918ce2409932fda202381ee87f415f2b609ecdadb533fdd7aa760e260",
+      "reference_sha256": "b68803859859b9e6becba33d0617d4ab0e40f3641c08d763a711e43f1d078d4f",
+      "reference_s": 24.657182667000598,
+      "cached": true
+    },
+    "chirp80": {
+      "reynolds": 80,
+      "profile": "chirp",
+      "seed": 0,
+      "spin_s": 3.469282916998054,
+      "history_s": 0.5471634169989557,
+      "initial_sha256": "9116e1f07242eb3296b32f795d2cbc9f9c252204f42df8213aab190d643228db",
+      "reference_sha256": "04f2fe1a002e126eb02ea90628d6bf02f0f19bb1fedb8d801d6b33809d35c5bc",
+      "reference_s": 17.732326082998043,
+      "cached": true
+    },
+    "gust100": {
+      "reynolds": 100,
+      "profile": "gust",
+      "seed": 0,
+      "spin_s": 3.850877125001716,
+      "history_s": 0.5309032499972091,
+      "initial_sha256": "52caa6e8d96b6774236a7fb3c0717794f244d49a88e234f95a3e4d9bccbe92f0",
+      "reference_sha256": "175b29fc282789ea940d0ce6eeb16157fe7ae1ee31f5613f2d9c87836712562a",
+      "reference_s": 20.47253195799931,
+      "cached": true
+    },
+    "random120": {
+      "reynolds": 120,
+      "profile": "random",
+      "seed": 721,
+      "spin_s": 4.2742843339983665,
+      "history_s": 0.5754734160000226,
+      "initial_sha256": "7d2f88c2c323f41aec333fd6da0fcab111d513fd62ecedf4ba3ac0613b7ba98d",
+      "reference_sha256": "c9650481296ae2ea5e20254fc04ee8fb1bc2f389a5231855585fe95db0fb1c6d",
+      "reference_s": 18.400668499998574,
+      "cached": true
+    },
+    "random150": {
+      "reynolds": 150,
+      "profile": "random",
+      "seed": 1597,
+      "spin_s": 3.151853542000026,
+      "history_s": 0.5280014579984709,
+      "initial_sha256": "55e7108a2035004da0593ac44361736665ad6d613a7298e0dc3836efb452bb02",
+      "reference_sha256": "ee79855ea59ed95d9800d7f29d80586ec1df31199ddbb51946a154bd58dba7b3",
+      "reference_s": 30.201058708000346,
+      "cached": true
+    }
+  },
+  "reference_d": 60,
+  "frames": 200,
+  "discard": 80,
+  "compile_s": 3.331501417000254,
+  "limits": {
+    "wake_l2": 0.01,
+    "drag_relative": 0.01,
+    "lift_rmse": 0.05,
+    "probe_rmse": 0.02
+  },
+  "methods": [
+    "uniform20",
+    "uniform30",
+    "uniform40",
+    "phase",
+    "live",
+    "world"
+  ],
+  "replication": false,
+  "results": {
+    "forecast.csv": "c02e28bb39572e19fe147f306d71acc29a1a7518e7e6560704fc972c1a8ec1c6",
+    "masks.csv": "7c36a7a30a91cdf12d563a1061d611a1a0cff8daae6860ef1a2b17cff24db473",
+    "samples.csv": "52d34e17b5c3672c2f1c22beb4ea5aa58b6643b77d571c07278c95e9109554e1",
+    "scores.csv": "988d2a829300086e3d56c840b84fe5455259277d1c23f889989285abfee579dd",
+    "summary.csv": "9759305907efe9d85c509ede029bdc986d099ffe530bd31e5a3f5b963ad1738b",
+    "times.csv": "327bbf07aaf65ee3ba51a813d59fd4911881ef2c7105ef107e321a5c1f4e74dc"
+  }
+}

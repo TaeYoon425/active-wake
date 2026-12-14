@@ -1,6 +1,6 @@
 # Active Wake 0.4 numerical method
 
-[Results](README.md) · [Evaluation plan](PROTOCOL_V4.md) · [Geometry and interface equations](METHOD_V3.md) · [Controller](wake/regimes.py) · [Cycle reuse](wake/recurrence.py)
+[Results](V4.md) · [Evaluation plan](PROTOCOL_V4.md) · [Geometry and interface equations](METHOD_V3.md) · [Controller](wake/regimes.py) · [Cycle reuse](wake/recurrence.py)
 
 ## Flow and common restart
 

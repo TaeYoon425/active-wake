@@ -1,0 +1,66 @@
+{
+  "version": "0.5.0",
+  "source": {
+    "channel.cpp": "2aa782af00a53b4ed06387a832ae843b16eb5c6b3b4f17cda6366d0aacc34859",
+    "channel.py": "c6f722665b20cab253cf0f3330a1dd7a4b2bb076caf5b29bfc4e3718c40441d1",
+    "regimes.py": "259ce6ce24be195e27bd415870527ac845106ef485cb2f73477b7e3c0a5ad85f",
+    "sweep.py": "40a9708985938b23b176104b779624cfc651313ec931554a727a989ca18550ad",
+    "cylinder_bench.py": "72e8b46569ea923434331dfe30515b6555778fe64bbd61c4f45f64fea56af8c5",
+    "cylinder.py": "939d75ac3e0c370cc70a04a39d455e76fbee0b2090e2d05b5da2f7bceb2d93fa",
+    "local_focus.py": "f9dbbbcaa163d7c5c6afe85df4ff0cff83f19c973076256bcdd9d6fe58bb9ecc",
+    "phase.py": "7c4b2b5704ac980294f26b5630b7137584c00db875f63421255a88869c574b9a",
+    "data.py": "23eec67551e833af0d9fe94798e67cc12d98d6c88f5a16ce6810edfa3d3e0cfa",
+    "unsteady.cpp": "e5d72ab8ae042994204d6e87224070a5f1ef41931fd01ff5362c3abcc1f0fdf3",
+    "driven.py": "4ba0caf34f84d635aba337c1cdea4439cff519983504313ed785ad94fa754fba",
+    "online.py": "04e763bdd125bf64cdee45692bcb1ed9cf3207c63ef003c34f7ab5274807c5d4",
+    "live.py": "ba4d7ebf3326b9221033fa87def25c1e597a6736da779fd0a030f54b745f8904",
+    "study.py": "02b64d0012cf6f90dc1118285995b3c97ad918ba2f8fce007f0aa485830bd08c"
+  },
+  "repeats": 3,
+  "seed": 1583,
+  "environment": {
+    "platform": "Linux",
+    "machine": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "python": "3.13.18",
+    "compiler": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3"
+  },
+  "cases": {
+    "chirp80": {
+      "reynolds": 80,
+      "profile": "chirp",
+      "seed": 0,
+      "spin_s": 23.301894325999967,
+      "history_s": 3.5958723280000413,
+      "initial_sha256": "9116e1f07242eb3296b32f795d2cbc9f9c252204f42df8213aab190d643228db",
+      "reference_sha256": "90c4f7483d8119ecc22e93723d9ebf2778d178df33fda665053ff43da6c49bde",
+      "reference_s": 131.701872918,
+      "cached": false
+    }
+  },
+  "reference_d": 60,
+  "frames": 200,
+  "discard": 80,
+  "compile_s": 5.16892206,
+  "limits": {
+    "wake_l2": 0.01,
+    "drag_relative": 0.01,
+    "lift_rmse": 0.05,
+    "probe_rmse": 0.02
+  },
+  "methods": [
+    "uniform30",
+    "phase",
+    "world"
+  ],
+  "replication": true,
+  "results": {
+    "forecast.csv": "2723757b04406e99e859a925ef0d39796e9b9f7dd86da6ff400e2a3a852df74d",
+    "masks.csv": "971bd7e3ad2cf10a0f9c9b46d9274ec463c67015c98fcede14b1b67c5167e733",
+    "samples.csv": "f91318aa69240589fe7efece6293ce75c1b4e0b5c99352537d856173d245b1a1",
+    "scores.csv": "d4bf6b279e7bf57cf5f8d301f2ca4a399ace20c7c8e62a8fb38664518b0fe3f9",
+    "summary.csv": "0bf6e159e19e1ac6cce22ae47f6c378d9e712a504d0bf4d1afd9068b398aee0c",
+    "times.csv": "3bdfd578fadcda7f8ad371ae7c4ea2b0bfd52d6bf7ba7fb69f511bdc6923c853"
+  }
+}
