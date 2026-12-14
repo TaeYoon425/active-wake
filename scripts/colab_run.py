@@ -44,6 +44,7 @@ def bundle(path, args):
                 if file.is_symlink():
                     raise ValueError(f"Unexpected symlink {file}")
                 z.write(file, file.relative_to(ROOT))
+        z.write(ROOT / "wake" / "channel.cpp", "wake/channel.cpp")
         z.write(ROOT / "scripts" / "paired.py", "scripts/paired.py")
         z.write(ROOT / "requirements.txt", "requirements.txt")
         z.writestr("spec.json", json.dumps(args))
@@ -54,12 +55,13 @@ def main():
     suite = p.add_mutually_exclusive_group()
     suite.add_argument("--paired", action="store_true", help="Repeat the matched CFD timings")
     suite.add_argument("--v2", action="store_true", help="Run the phase and CFD benchmark on CPU")
+    suite.add_argument("--cylinder", action="store_true", help="Run local refinement on CPU")
     p.add_argument("--gpu", choices=["T4", "L4", "A100"])
     p.add_argument("--output", type=Path, required=True, help="New local result directory")
     p.add_argument("experiment", nargs=argparse.REMAINDER, help="Use -- before experiment options")
     args = p.parse_args()
-    if (args.v2 or args.paired) and args.gpu:
-        p.error("The v2 performance comparison uses CPU only.")
+    if (args.v2 or args.paired or args.cylinder) and args.gpu:
+        p.error("The CFD performance comparison uses CPU only.")
     spec = args.experiment
     if spec[:1] == ["--"]:
         spec = spec[1:]
@@ -87,12 +89,14 @@ def main():
         module = "wake.benchmark" if args.v2 else "wake.run"
         if args.paired:
             module = "scripts.paired"
+        if args.cylinder:
+            module = "wake.cylinder_bench"
         script.write_text(REMOTE.replace("__UPLOAD__", upload).replace("__RESULT__", result)
                           .replace("__MODULE__", module))
         cli("new", *(["--gpu", args.gpu] if args.gpu else []))
         try:
             cli("upload", str(root / upload), upload)
-            cli("exec", "--timeout", "420", "-f", str(script))
+            cli("exec", "--timeout", "3000" if args.cylinder else "420", "-f", str(script))
             dest = root / "result.zip"
             cli("download", result + ".zip", str(dest))
             with ZipFile(dest) as z:
@@ -102,6 +106,9 @@ def main():
                                 "phase.npz", "observations.csv", "noise.csv", "errors.csv", "times.csv"}
                 if args.paired:
                     required = {"paired_summary.csv", "pairs.csv", "system.json"}
+                if args.cylinder:
+                    required = {"summary.csv", "times.csv", "manifest.json", "decisions.csv",
+                                "world.npz", "fixed.npz", "reactive.npz", "raw.npz"}
                 if not required.issubset(z.namelist()) or z.testzip():
                     raise ValueError("Incomplete results")
                 if any(Path(f).is_absolute() or ".." in Path(f).parts for f in z.namelist()):

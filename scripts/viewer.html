@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Active Wake · Cylinder flow</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f2;color:#142f3f;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:4vh 3vw}header,.flex,aside{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(25px,4vw,44px);margin:8px 0 4px;letter-spacing:-.045em;line-height:1.1}
+p{margin:8px 0;color:#516874}header{margin-bottom:22px}.cap{font-weight:750;letter-spacing:.14em;font-size:12px;color:#086854}
+section{background:white;padding:clamp(12px,2vw,28px);border:1px solid #d5dfdf;border-radius:14px;box-shadow:0 10px 28px #18313b06}
+canvas{display:block;width:100%;height:auto;margin:16px 0 6px;border:1px solid #e6edeb}
+button{font:inherit;font-weight:650;border:1px solid #c8d6d3;border-radius:8px;padding:7px 14px;background:white;color:inherit;cursor:pointer}
+button:hover{border-color:#166558}button#play{color:white;background:#065e4f;min-width:88px}
+input{accent-color:#05745a;cursor:pointer}input[type=range]{flex:1;min-width:120px}
+small,label,aside{font-size:14px}small,aside{color:#526973}.legend{display:inline-block;width:100px;height:9px;background:linear-gradient(90deg,#143b83,#5b9bd2,#f7f8f4,#ed8c65,#9e223e);border-radius:4px}
+aside{margin:22px 0 8px;gap:8px}.metrics{border-top:1px solid #dce7e4;padding-top:18px;margin-top:22px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+strong{display:block;font-size:clamp(18px,2.6vw,26px);font-weight:630;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+footer{font-size:13px;color:#506a78;padding:16px 2px}output{font-weight:650;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.metrics{grid-template-columns:repeat(2,1fr)}.flex{gap:8px}button{padding:6px 10px}input[type=range]{order:3;flex-basis:100%}}
+</style>
+<main>
+<header><div><div class="cap">ACTIVE WAKE  /  0.3</div><h1>Following the cylinder wake</h1>
+<p>Re = 100 · Two-dimensional channel · Predictive grid growth</p></div>
+<div><small>Refined area</small><strong id="fraction"></strong></div></header>
+<section>
+<div class="flex"><output id="stamp"></output><small>Vorticity ωD/U &nbsp; −5 <span class="legend"></span> +5</small></div>
+<canvas width="1680" height="492" aria-label="Cylinder wake with active refinement tiles and selected probes"></canvas>
+<aside><span>Flow → &nbsp; First 14 of 22 diameters</span><div><label><input type="checkbox" id="mesh" checked> Fine grid</label> &nbsp; <label><input type="checkbox" id="probes" checked> Probe choices</label></div></aside>
+<div class="flex"><button id="play">Play</button><button id="prev" aria-label="Previous interval">←</button><button id="next" aria-label="Next interval">→</button>
+<input id="time" aria-label="Integration interval" type="range" min="0" value="0"><output id="counter"></output></div>
+<div class="metrics">
+<div><small>New wake tiles</small><strong id="tiles"></strong></div>
+<div><small>Grid cells per D</small><strong id="scale"></strong></div>
+<div><small>Predicted v/U</small><strong id="pred"></strong></div>
+<div><small>Simulated v/U</small><strong id="obs"></strong></div>
+</div>
+<p id="sensors"></p>
+</section>
+<footer>The grid updates every 0.2 D/U. Each image shows the velocity-derived vorticity at the end of that interval on the base grid. Green boundaries enclose a permanent cylinder patch and additional half-diameter tiles. The two yellow markers identify scalar readings used to infer phase. The predicted and simulated values refer to (5D, 2D). These are simulated fields. Color limits clip strong vorticity near walls.</footer>
+</main>
+<script>
+const records=/*DATA*/;
+const el=id=>document.getElementById(id), c=document.querySelector("canvas"),g=c.getContext("2d");
+const {width:w,height:h,decisions:steps,palette}=records,pixels=atob(records.data);
+const b=document.createElement("canvas"); b.width=w;b.height=h;
+const ctx=b.getContext("2d"), im=ctx.createImageData(w,h), n=steps.length;
+const out=(id,v)=>el(id).textContent=v;
+el("time").max=n-1;
+out("scale",records.base+" → "+2*records.base);
+out("fraction",(records.fraction*100).toFixed(2)+"%");
+function frame(k){
+  k=(k+n)%n;el("time").value=k;
+  const step=steps[k],l=c.width/14;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let v=pixels.charCodeAt(k*w*h+(h-1-y)*w+x);
+    im.data.set(palette[v],(y*w+x)*4);
+  }
+  ctx.putImageData(im,0,0);g.drawImage(b,0,0,c.width,c.height);
+  g.strokeStyle="#00684f";g.lineWidth=2.6;
+  if(el("mesh").checked){
+    g.strokeRect(l,c.height-3*l,2.5*l,2*l);
+    for(let j=0;j<step.mask.length;j++)if(step.mask[j]==="1"){
+      g.strokeRect((3.5+(j%12)/2)*l,c.height-(1+Math.floor(j/12)/2)*l,l/2,l/2);
+    }
+  }
+  g.fillStyle="#142f3f";g.beginPath();g.arc(2*l,c.height-2*l,l/2,0,2*Math.PI);g.fill();
+  let description=[];
+  [step.first,step.second].forEach((id,i)=>{
+    const [x,y,d]=records.actions[Number(id)];
+    description.push((i+1)+". "+(d===1?"u":"v")+" at ("+x.toFixed(1)+", "+y.toFixed(1)+")");
+    if(el("probes").checked){
+      g.fillStyle="#ffdb65";g.strokeStyle="#142f3f";g.beginPath();g.arc(x*l,c.height-y*l,12,0,2*Math.PI);g.fill();g.stroke();
+      g.fillStyle="#142f3f";g.font="bold 16px system-ui";g.textAlign="center";g.fillText(i+1,x*l,c.height-y*l+6);
+    }
+  });
+  out("sensors",description.join("     ·     ")+"   in diameter units");
+  out("counter",(k+1)+" / "+n);out("stamp","t* = "+((k+1)*records.step).toFixed(1));
+  out("tiles",step.added+" / "+(step.mask.split("1").length-1));
+  out("pred",Number(step.forecast).toFixed(4));out("obs",Number(step.future_probe).toFixed(4));
+}
+const current=()=>Number(el("time").value);
+let timer=null;
+function stop(){clearInterval(timer);timer=null;out("play","Play")}
+el("play").onclick=()=>{if(timer){stop();return}out("play","Pause");timer=setInterval(()=>frame(current()+1),145)};
+el("prev").onclick=()=>{stop();frame(current()-1)};el("next").onclick=()=>{stop();frame(current()+1)};
+el("time").oninput=()=>{stop();frame(current())};
+for(let id of ["mesh","probes"])el(id).onchange=()=>frame(current());
+frame(Math.min(40,n-1));
+</script></html>

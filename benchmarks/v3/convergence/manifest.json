@@ -1,0 +1,177 @@
+{
+  "version": "0.3.0",
+  "environment": {
+    "platform": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.2",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "numpy": "2.4.3",
+    "scipy": "1.17.1"
+  },
+  "re": 100,
+  "lattice_speed": 0.05,
+  "base": 20,
+  "reference": "uniform_80",
+  "reference_seconds": 72.41034216700064,
+  "frame_dt": 0.1,
+  "horizon": 2,
+  "frames": 200,
+  "discard": 80,
+  "reserved_tiles": 20,
+  "budget": 24,
+  "fraction": 0.12195121951219513,
+  "actions": [
+    [
+      2.8,
+      1.4,
+      1
+    ],
+    [
+      2.8,
+      1.4,
+      2
+    ],
+    [
+      2.8,
+      2.0,
+      1
+    ],
+    [
+      2.8,
+      2.0,
+      2
+    ],
+    [
+      2.8,
+      2.6,
+      1
+    ],
+    [
+      2.8,
+      2.6,
+      2
+    ],
+    [
+      3.6,
+      1.4,
+      1
+    ],
+    [
+      3.6,
+      1.4,
+      2
+    ],
+    [
+      3.6,
+      2.0,
+      1
+    ],
+    [
+      3.6,
+      2.0,
+      2
+    ],
+    [
+      3.6,
+      2.6,
+      1
+    ],
+    [
+      3.6,
+      2.6,
+      2
+    ],
+    [
+      4.4,
+      1.4,
+      1
+    ],
+    [
+      4.4,
+      1.4,
+      2
+    ],
+    [
+      4.4,
+      2.0,
+      1
+    ],
+    [
+      4.4,
+      2.0,
+      2
+    ],
+    [
+      4.4,
+      2.6,
+      1
+    ],
+    [
+      4.4,
+      2.6,
+      2
+    ],
+    [
+      5.2,
+      1.4,
+      1
+    ],
+    [
+      5.2,
+      1.4,
+      2
+    ],
+    [
+      5.2,
+      2.0,
+      1
+    ],
+    [
+      5.2,
+      2.0,
+      2
+    ],
+    [
+      5.2,
+      2.6,
+      1
+    ],
+    [
+      5.2,
+      2.6,
+      2
+    ]
+  ],
+  "repeats": 1,
+  "seed": 142,
+  "warm_frames": 4,
+  "compile_s": 1.4677166670007864,
+  "spin": 1000,
+  "samples": 160,
+  "spin_s": 3.5546000840004126,
+  "collect_s": 0.5156294579992391,
+  "fit_s": 0.07471012499991048,
+  "inferred_st": 0.2998531349920972,
+  "source": {
+    "channel.cpp": "8daf51e5c3dbe686103276686773682044184f2f4fb6019e992ecdac6b902f34",
+    "channel.py": "c6f722665b20cab253cf0f3330a1dd7a4b2bb076caf5b29bfc4e3718c40441d1",
+    "cylinder.py": "939d75ac3e0c370cc70a04a39d455e76fbee0b2090e2d05b5da2f7bceb2d93fa",
+    "local_focus.py": "f9dbbbcaa163d7c5c6afe85df4ff0cff83f19c973076256bcdd9d6fe58bb9ecc",
+    "phase.py": "7c4b2b5704ac980294f26b5630b7137584c00db875f63421255a88869c574b9a",
+    "data.py": "23eec67551e833af0d9fe94798e67cc12d98d6c88f5a16ce6810edfa3d3e0cfa",
+    "cylinder_bench.py": "72e8b46569ea923434331dfe30515b6555778fe64bbd61c4f45f64fea56af8c5"
+  },
+  "results": {
+    "decisions.csv": "173847ddd57cb4ab5c638af3b778fedb8c0bdd76d40e3ca642d9a51d5a1c402b",
+    "fixed.npz": "5d7510df14f86089767fea5a2237fa944c994307abd68c24823d7fc83534364f",
+    "raw.npz": "45ba09fecd2ba9d2017e132f37fc50148c780f0551c6a223f33b2ef17315146e",
+    "reactive.npz": "8e3b24c1876e13953cf15c51502192791d493e9418a02f08adccc33fbf9df5d5",
+    "summary.csv": "4752778be4561206a712e443e76b7ebf9aaa6ee6211450247198c0bb3029e3ee",
+    "times.csv": "970192c5c0ace5f423f63fc36b34abfe3f7e94ecd6fd16231715912d9b806572",
+    "uniform_20.npz": "9808a56f98ad5bc56d1506472223610bfb79e46cc094bea75fc3bf3362686746",
+    "uniform_30.npz": "6047c92f0d570c1aa89202e0402c40ef2a3ba9cb5845d89676bc35a4e3c1b02b",
+    "uniform_40.npz": "8b8e3d414bc97a6b9b4df0a9bc85816177c3a9c75a57af5f3c29f9a66fddb4bf",
+    "uniform_80.npz": "e564562d4f89f0c0458416d3bbcae6bc577ce09f40cf6ed3342fc2cbbfa5da4f",
+    "world.npz": "155659ae3388b317bccc010c4044247f8a4d689c73148673c503c7ab5ec0ac7a"
+  }
+}

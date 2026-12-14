@@ -1,50 +1,48 @@
-# 첫 실험의 정의와 검증 범위
+# Sparse sensing protocol · v0.1
 
-## 관측과 예측
+## Inputs and prediction
 
-[Raissi 연구진의 설명](https://maziarraissi.github.io/PINNs/)에 따르면 이 예시는 레이놀즈 수 100의 원기둥 후류입니다. [공개 MAT 파일](https://github.com/maziarraissi/PINNs/blob/932f50a2d8ef4e80d1456bbae6887a73ff5166ef/main/Data/cylinder_nektar_wake.mat)과 [저자들의 로딩 코드](https://github.com/maziarraissi/PINNs/blob/master/main/continuous_time_identification%20%28Navier-Stokes%29/NavierStokes.py)를 기준으로 배열 방향을 확인했습니다. 원본에는 공간 5,000점, 200프레임, 0.1 간격의 시간이 있습니다. 시각 단위는 원자료를 따릅니다. 원본 MAT 파일은 저장소에 넣지 않습니다. 별도 데이터 재배포 조건은 확인하지 않았습니다.
+The [PINNs example](https://maziarraissi.github.io/PINNs/) provides a numerical cylinder wake at Reynolds number 100. The [MAT file](https://github.com/maziarraissi/PINNs/blob/932f50a2d8ef4e80d1456bbae6887a73ff5166ef/main/Data/cylinder_nektar_wake.mat) and [loading code](https://github.com/maziarraissi/PINNs/blob/master/main/continuous_time_identification%20%28Navier-Stokes%29/NavierStokes.py) describe 5,000 spatial points and 200 frames spaced by 0.1 in source units.
 
-예측 시점 $t$에서 기준 위치 $(1.354,-0.041)$의 과거 횡방향 속도 $v$를 $t-6$부터 $t-1$까지 읽습니다. 각 관측 행동은 상류 12개 위치 중 하나에서 현재의 $u$ 또는 $v$ 한 개를 읽습니다. 같은 지점에서 두 성분을 읽으면 비용은 2입니다. 센서 위치는 [센서 목록](benchmarks/colab-cpu/sensors.csv)을 참조하세요. 목표는 다음과 같습니다.
+At frame $t$, read six past transverse velocities at $(1.354,-0.041)$ from $t-6$ through $t-1$. Each additional action reads one component at one of [12 upstream sites](benchmarks/colab-cpu/sensors.csv). Reading both components costs two actions. The target averages 220 separate downstream sites.
 
 $$
 Y_{t+L}=\frac{1}{|D|}\sum_{i\in D}v_i(t+L),\qquad
 D=\{i: x_i\ge 6.5,\ |y_i|\le0.4\},\qquad L=5.
 $$
 
-목표 영역은 220점입니다. 관측 후보와 겹치지 않습니다. 단순 산술 평균을 사용하고 압력, 양력 및 항력은 예측하지 않습니다. 시점별 관측 개수는 $C_t=6+K_t$입니다. 여러 예측에서 과거값을 재활용하더라도 각 창의 입력 크기로 셉니다. 같은 시각의 센서 요청을 순차적으로 처리하며 이동 및 측정 지연은 0으로 둡니다.
+The input cost per window is $6+K_t$ even if history is reused. All current requests are sequential and assume zero travel and sampling latency.
 
-## 시간 분할과 잡음
+## Time split and noise
 
-| 용도 | 원본 프레임, 양끝 포함 | 결정 시점 $t$ | 목표 시점 | 창 수 |
+| Split | Raw frames inclusive | Decision frames | Targets | Windows |
 |---|---|---|---|---:|
-| 학습 | 0–119 | 6–114 | 11–119 | 109 |
-| 검증 | 120–159 | 126–154 | 131–159 | 29 |
-| 시험 | 160–199 | 166–194 | 171–199 | 29 |
+| Train | 0–119 | 6–114 | 11–119 | 109 |
+| Validate | 120–159 | 126–154 | 131–159 | 29 |
+| Test | 160–199 | 166–194 | 171–199 | 29 |
 
-각 신호의 평균과 표준편차는 0–119 프레임으로만 계산합니다. 기준 센서와 후보 센서의 각 표준화 입력에 독립 정규 잡음 $\mathcal N(0,0.1^2)$을 더합니다. 0.1은 실험용 가정입니다. 실제 센서 정밀도를 뜻하지 않습니다. 학습 시 매 배치에서 새 잡음을 뽑고 검증·시험에서는 시드별로 한 번만 생성해 모든 정책에서 동일한 시간·위치·성분의 값을 재사용합니다. 목표값에는 잡음을 더하지 않습니다. 무잡음 대조 실험에는 `--noise 0`을 지정하세요.
+Normalize each signal with frames 0–119. Add independent Gaussian noise $\mathcal N(0,0.1^2)$ in standardized input units. The noise level is an experimental assumption. Training draws new noise each batch. During evaluation each seed produces a single noise table shared across policies. Targets remain clean. Use `--noise 0` for a noiseless run.
 
-## 모델과 한계
+## Model
 
-- 기준 시계열 $[B,6,1]$을 은닉 차원 32의 GRU에 넣습니다. 현재 선택된 관측의 센서별 임베딩과 측정값의 곱을 사용해 토큰을 만듭니다. 비선형 변환 후 합계를 $\sqrt{\max(1,K)}$로 나누고 $\log(1+K)$를 붙여 GRUCell로 상태를 갱신합니다. 매 단계에 관측 집합 전체와 동일한 과거 상태를 사용하므로 읽은 순서에 따라 값을 중복 반영하지 않습니다.
-- 출력은 미래 목표값 $[B]$와 현재 센서값 추정 $[B,24]$입니다. 손실은 표준화 목표의 평균제곱오차와 가려진 센서의 평균제곱오차에 0.3을 곱한 값의 합입니다. 학습 중에만 가려진 센서의 정답을 보조 손실에 사용합니다.
-- 매 배치에서 $K$를 0부터 8까지 균등하게 뽑고 임의의 관측 집합을 만듭니다. 모델당 파라미터 13,817개, 앙상블 5개, 배치 크기 64, AdamW 학습률 0.004, 모델당 400회 갱신, 기울기 노름 상한 1을 사용합니다. 시드는 17, 37, 73, 101, 137입니다. 이 설정은 탐색적 설정입니다.
-- 기준선은 과거값 전용 GRU와 과거값 및 고정 관측을 입력으로 쓰는 릿지 회귀입니다. 고정 순서는 학습 오차와 계수 제곱합에 대한 벌점을 합한 값을 가장 많이 줄이는 센서를 하나씩 추가해 정합니다. 벌점 계수는 $1+n_{\rm train}\sigma_n^2$이며 절편은 제외합니다.
-- 이 월드 모델은 부분 관측에서 한 예측 시차의 목표와 관측 후보를 추정합니다. 센서 ID가 고정돼 있어 좌표가 달라지면 재학습이 필요합니다. 확률적 RSSM, 여러 단계의 자율 시뮬레이션, 보존 법칙 제약과 강화학습은 이번 구현 범위 밖입니다. 가변 관측을 시각적 주의에서 착안했으며 생체 시각의 충실한 복제를 가정하지 않습니다.
+A 32-unit GRU encodes the six historical readings. For each observed sensor, combine its embedding with its value and apply a nonlinear map. Sum tokens, divide by $\sqrt{\max(1,K)}$ and append $\log(1+K)$. A GRU cell updates the same history state from the whole observed set at each step.
 
-## 센서 선택과 중단
+Each model outputs a future scalar and 24 current sensor estimates. Training minimizes target MSE plus 0.3 times masked sensor MSE. Hidden sensor labels are available only in the auxiliary training loss. Sample a budget uniformly from 0 to 8 and choose random subsets. Each of five ensemble members has 13,817 parameters. Use batch size 64, AdamW at 0.004, 400 updates, gradient norm cap 1 and seeds 17, 37, 73, 101 and 137.
 
-이미 관측한 성분을 제외한 뒤 다음 네 정책을 같은 앙상블에서 비교합니다. `fixed`는 학습으로 정한 순서, `random`은 비복원 무작위 추출, `uncertainty`는 앙상블의 센서 예측 분산이 가장 큰 후보를 선택합니다. `goal`은 아래 점수가 가장 큰 후보를 고릅니다.
+The baselines use a history GRU and a ridge regression with fixed probes. Greedily order probes by the reduction of penalized training loss, with penalty $1+n_{\rm train}\sigma_n^2$ and an unpenalized intercept. The model assumes fixed sensor IDs and one lead time. A new layout requires retraining.
+
+## Goal-directed selection and stopping
+
+`fixed` uses the training order. `random` samples without replacement. `uncertainty` selects the sensor with maximum ensemble variance. For `goal`, rank unobserved components by
 
 $$
 S_j=\frac{\widehat{\operatorname{Cov}}_e(\hat Y,\hat X_j)^2}
 {\widehat{\operatorname{Var}}_e(\hat X_j)+\sigma_n^2+10^{-6}}.
 $$
 
-$e$는 앙상블 구성원, $\hat X_j$는 현재 후보의 예측값, $\hat Y$는 미래 목표 예측값입니다. 둘 다 표준화한 값입니다. $\sigma_n$은 표준화 센서 잡음의 표준편차입니다. 작은 상수는 분모를 안정화합니다.
+Here $e$ indexes the ensemble, $\hat X_j$ is the standardized current sensor prediction and $\hat Y$ is the standardized target prediction. Minimizing $V_Y-2aC+a^2(V_j+\sigma_n^2)$ gives the variance reduction for a linear update. Plugging in ensemble covariances approximates this reduction. A nonlinear model can still increase its error after a reading.
 
-목표와 잡음이 섞인 센서의 선형 최소제곱 갱신에서 계수 $a$에 따른 잔차 분산은 $V_Y-2aC+a^2(V_j+\sigma_n^2)$입니다. 이를 최소화하면 감소량 $C^2/(V_j+\sigma_n^2)$이 나옵니다. 실제 신경망의 앙상블 공분산은 이 식에 대입한 근사치입니다. 모델 간 일치가 정확성을 보장하지 않으며 비선형 모델을 다시 실행한 뒤의 오차는 증가할 수도 있습니다. 센서 분산이 커도 목표와의 공분산이 0이면 이 점수는 0입니다.
-
-각 정책은 시험 구간에서 선택한 값만 `Reader`로 읽습니다. `adaptive`는 현재 목표 예측의 앙상블 표준편차가 임계값 이하이면 관측을 중단합니다. 최대 8개까지 읽습니다. 중단 임계값 후보는 검증 구간에서 얻은 표준편차의 21개 분위수와 항상 끝까지 읽는 선택지입니다.
+`Reader` returns a value only after an action. `adaptive` stops when the ensemble target standard deviation falls below a threshold, with a maximum of eight reads. Consider 21 validation quantiles plus the policy that uses all eight.
 
 $$
 \operatorname{NRMSE}=\frac{\sqrt{\frac{1}{N}\sum_i(\hat y_i-y_i)^2}}{s_{Y,\mathrm{train}}},\qquad
@@ -52,10 +50,6 @@ $$
 \quad\text{subject to}\quad\operatorname{NRMSE}_{\mathrm{val}}(\tau)\le0.10 .
 $$
 
-$s_{Y,\mathrm{train}}$은 원래 단위의 학습 구간 전체 120프레임에서 계산한 목표 표준편차입니다. 0.10은 사용자가 바꿀 수 있는 기준값입니다. 가능한 후보가 없으면 검증 오차가 가장 작은 규칙을 사용하고 `feasible=false`로 남깁니다. 고정 예산의 경우 검증 조건에 처음 도달한 $K$를 기록하고 없으면 `null`로 남깁니다. 시험 정답은 이 선택에 쓰지 않습니다. 이는 후보 집합 안의 경험적 최소화이며 전역 최적성 또는 개별 예측의 정확도 보장은 없습니다.
+Normalize by the target standard deviation over all 120 training frames. For an infeasible threshold search, record `feasible=false` and take the lowest validation error. For a fixed budget, record the first feasible budget, or `null`. Test labels are reserved for scoring. The minimum is empirical within the candidate set.
 
-## 다음에 확인할 가설
-
-1. 같은 예산에서 고정 배치가 유리했던 이유를 확인하기 위해 다른 초기조건·레이놀즈 수의 독립 궤적을 통째로 보류합니다. 목표 구간을 바꾸기 전에 평가 계획을 정합니다.
-2. 센서 결측과 측정 잡음을 따로 바꾸고 현재의 목표 기반 선택을 고정 배치, 릿지 회귀, 무작위 정책과 짝지어 비교합니다. 불확실도와 실제 오차의 관계는 별도 보정 구간에서 점검합니다.
-3. 실제 CFD 절감 실험에는 저해상도 계산과 국소 고해상도 보정을 연결합니다. 동일한 오차에서 원본 계산, 데이터 생성, 학습, 추론, 정책 선택과 보정까지 총 시간을 비교합니다. 이 저장소의 `wall_s`는 이미 생성된 데이터를 사용하는 실험의 경과 시간입니다.
+Future tests should hold out whole trajectories at other Reynolds numbers, vary sensor failure independently from noise and calibrate uncertainty on a separate interval. The [coupled solver](METHOD_V3.md) measures computation on a different geometry. The `wall_s` field in v0.1 measures data replay and learning.

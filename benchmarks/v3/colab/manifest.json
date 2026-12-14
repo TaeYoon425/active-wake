@@ -1,0 +1,177 @@
+{
+  "version": "0.3.0",
+  "environment": {
+    "platform": "Linux",
+    "machine": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "python": "3.13.18",
+    "compiler": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3"
+  },
+  "re": 100,
+  "lattice_speed": 0.05,
+  "base": 20,
+  "reference": "uniform_60",
+  "reference_seconds": 155.03215347600008,
+  "frame_dt": 0.1,
+  "horizon": 2,
+  "frames": 200,
+  "discard": 80,
+  "reserved_tiles": 20,
+  "budget": 24,
+  "fraction": 0.12195121951219513,
+  "actions": [
+    [
+      2.8,
+      1.4,
+      1
+    ],
+    [
+      2.8,
+      1.4,
+      2
+    ],
+    [
+      2.8,
+      2.0,
+      1
+    ],
+    [
+      2.8,
+      2.0,
+      2
+    ],
+    [
+      2.8,
+      2.6,
+      1
+    ],
+    [
+      2.8,
+      2.6,
+      2
+    ],
+    [
+      3.6,
+      1.4,
+      1
+    ],
+    [
+      3.6,
+      1.4,
+      2
+    ],
+    [
+      3.6,
+      2.0,
+      1
+    ],
+    [
+      3.6,
+      2.0,
+      2
+    ],
+    [
+      3.6,
+      2.6,
+      1
+    ],
+    [
+      3.6,
+      2.6,
+      2
+    ],
+    [
+      4.4,
+      1.4,
+      1
+    ],
+    [
+      4.4,
+      1.4,
+      2
+    ],
+    [
+      4.4,
+      2.0,
+      1
+    ],
+    [
+      4.4,
+      2.0,
+      2
+    ],
+    [
+      4.4,
+      2.6,
+      1
+    ],
+    [
+      4.4,
+      2.6,
+      2
+    ],
+    [
+      5.2,
+      1.4,
+      1
+    ],
+    [
+      5.2,
+      1.4,
+      2
+    ],
+    [
+      5.2,
+      2.0,
+      1
+    ],
+    [
+      5.2,
+      2.0,
+      2
+    ],
+    [
+      5.2,
+      2.6,
+      1
+    ],
+    [
+      5.2,
+      2.6,
+      2
+    ]
+  ],
+  "repeats": 3,
+  "seed": 142,
+  "warm_frames": 4,
+  "compile_s": 2.393716277000067,
+  "spin": 1000,
+  "samples": 160,
+  "spin_s": 28.13015021199999,
+  "collect_s": 4.985245705000011,
+  "fit_s": 0.20191482699999597,
+  "inferred_st": 0.2998531349920972,
+  "source": {
+    "channel.cpp": "8daf51e5c3dbe686103276686773682044184f2f4fb6019e992ecdac6b902f34",
+    "channel.py": "c6f722665b20cab253cf0f3330a1dd7a4b2bb076caf5b29bfc4e3718c40441d1",
+    "cylinder.py": "939d75ac3e0c370cc70a04a39d455e76fbee0b2090e2d05b5da2f7bceb2d93fa",
+    "local_focus.py": "f9dbbbcaa163d7c5c6afe85df4ff0cff83f19c973076256bcdd9d6fe58bb9ecc",
+    "phase.py": "7c4b2b5704ac980294f26b5630b7137584c00db875f63421255a88869c574b9a",
+    "data.py": "23eec67551e833af0d9fe94798e67cc12d98d6c88f5a16ce6810edfa3d3e0cfa",
+    "cylinder_bench.py": "72e8b46569ea923434331dfe30515b6555778fe64bbd61c4f45f64fea56af8c5"
+  },
+  "results": {
+    "decisions.csv": "77e066de4704bab870d2bee9c1e91a59c794736385a8245de647efb9b1b31337",
+    "fixed.npz": "7a3a7b70bb806f96be2d5e3aa736a302d9e5230222e85811a5f8bf951264cce7",
+    "raw.npz": "c509f9a5a9ca0b9a90cc22c1c83d37e37c70280006eff1ec1fc1bb2289451645",
+    "reactive.npz": "7e8f00ff6bec698f6e24f6d1a9e279a23d1b55aadcd85c39fcca3b741fc3a529",
+    "summary.csv": "838bb717f11c61a019a48179a53260964c4cd202cfc546b52b144899ac3104c4",
+    "times.csv": "62fbafe942cf6ab8989fa043f6093ffd0e45bd165291aa5d7ff426be0e400139",
+    "uniform_20.npz": "a34c96f73dbce0d4f6387ec5e599a7c437afd5319d875fbfc8202c6672db1ac7",
+    "uniform_30.npz": "d427cc84f2bdc181bb639d10edcc075126c8140ddfa9ed199f50aa37eba3665d",
+    "uniform_40.npz": "acba5d51d0b039fa4606aa4d2c0658a33a0598cd18521c42160ecf3136544e03",
+    "uniform_60.npz": "4be54df8f27bcee1d92c902f0ec50b239d77047359f4e7147dae39bd260ab459",
+    "world.npz": "deec272f6f3e97e23e51ed3bf3dc86163c1101f4ad9b9a17eda15790b017c854"
+  }
+}

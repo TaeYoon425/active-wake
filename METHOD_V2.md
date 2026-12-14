@@ -1,35 +1,24 @@
-# 위상 기반 관측과 적응형 유동 계산
+# Phase-based sensing and global grid control · v0.2
 
-이 버전에는 두 개의 독립 실험이 있습니다. 첫 실험은 주기적인 실린더 후류에서 적은 센서값으로 미래 목표를 예측합니다. 두 번째는 이중 주기 경계에서 와도 방정식을 직접 풉니다. 후류의 관측에 쓴 모델과 CFD 계산기의 격자 선택기는 각각 따로 동작합니다.
+## Phase model
 
-## 1. 주기를 이용한 월드 모델
-
-[기존 실험](METHOD.md)과 같은 시간 분할, 변수, 잡음과 예산을 씁니다. [공개 실린더 후류 파일](https://github.com/maziarraissi/PINNs/blob/932f50a2d8ef4e80d1456bbae6887a73ff5166ef/main/Data/cylinder_nektar_wake.mat)의 0–119프레임을 학습하고, 120–159프레임으로 중단 규칙을 정합니다. 시험은 160–199프레임 내부의 결정 시점 166–194에서 수행합니다. 시점별로 과거 기준 센서값 6개, 현재 후보 24개, 5프레임 뒤 하류 220개 점의 횡방향 속도 평균을 한 행으로 구성합니다.
-
-학습 행렬의 각 열을 표준화하고 시간 방향 평균을 뺀 뒤 특이값 분해로 조사했을 때 상위 3개 성분의 제곱합이 전체의 약 97%였습니다. 이를 근거로 위상이라는 저차원 상태를 가정하고 시험합니다. 저차원성 자체가 주기성을 증명하지는 않습니다.
-
-### 위상 추정
-
-학습 행렬 각 열 $j$의 값을 다음과 같이 근사합니다.
+Use the [v0.1 splits, noise and sensor geometry](METHOD.md). Each training row contains six delayed readings, 24 current candidate components and the downstream target five frames ahead. Three singular components account for about 97% of the centered, standardized training matrix's squared norm. This motivates testing a low-dimensional phase model.
 
 $$
 f_j(\theta)=c_{j0}+\sum_{r=1}^{8}[a_{jr}\cos(r\theta)+b_{jr}\sin(r\theta)].
 $$
 
-각 주파수 후보에서 계수를 최소제곱으로 적합합니다. 먼저 기본파로 탐색하고 8차 조화 성분을 포함해 주파수를 국소 최적화합니다. 추정한 주기는 약 59.02프레임입니다. 미래 목표 열에 미리 5프레임의 시차를 적용했으므로 목표 함수 $g(\theta)$는 그 시차까지 포함합니다. 다른 예측 시차라면 다시 적합해야 합니다.
-
-추론에서는 시험 프레임 번호를 전달하지 않습니다. 가능한 위상 768개에 균등한 사전확률을 두고, 이미 관측한 집합 $B$의 측정으로 사후확률을 계산합니다.
+Search for a fundamental frequency and refine it with eight harmonics, solving for the coefficients by least squares at each frequency. The fitted period is about 59.02 frames. The target profile $g$ already includes the five-frame delay. At inference, start with uniform probabilities on 768 phases. The decision receives the readings in $B$ and has no access to the test frame index.
 
 $$
-p(\theta\mid B)\ \propto\
-\exp\left[-\frac12\sum_{i\in B}\frac{(z_i-f_i(\theta))^2}{s_i^2}\right].
+p(\theta\mid B)\ \propto\ \exp\left[-\frac12\sum_{i\in B}\frac{(z_i-f_i(\theta))^2}{s_i^2}\right].
 $$
 
-$z_i$는 표준화한 관측값입니다. $s_i^2$은 학습 곡선 잔차의 평균제곱과 가정한 센서 잡음 분산의 합이며 잔차에는 $10^{-6}$ 하한을 둡니다. 입력 간 독립 조건부 오차를 가정합니다. 목표 예측은 $g$의 사후평균입니다.
+Add the assumed sensor variance to the training residual MSE floored at $10^{-6}$. Errors are conditionally independent in this approximation. Predict the posterior mean of $g$.
 
-### 다음 관측을 고르는 규칙
+## Choosing a sensor
 
-사후분포를 16개 등확률 구간으로 나누어 각 구간의 중앙 분위수 $\theta_a$를 뽑습니다. 후보 $j$가 목표 예측이 다른 두 위상을 얼마나 잘 구분하는지 다음 점수로 평가합니다.
+Take the central quantile of each of 16 equal-probability bins. Evaluate each unobserved component by the squared Hellinger distance between equal-variance Gaussian readings, weighted by disagreement on the future target.
 
 $$
 S_j=\sum_{a<b}
@@ -37,45 +26,38 @@ S_j=\sum_{a<b}
 \left[1-\exp\left(-\frac{[f_j(\theta_a)-f_j(\theta_b)]^2}{8s_j^2}\right)\right].
 $$
 
-대괄호 안의 거리는 분산이 같은 두 정규분포의 제곱 헬링거 거리입니다. 예를 들어 두 위상에서 미래 속도 부호가 반대라도 센서가 같은 값을 내면 그 쌍의 점수는 0입니다. 목표값의 차이가 작을 때도 가중치가 작습니다. 가장 높은 미관측 후보를 하나 읽은 뒤 확률을 갱신하고 다시 고릅니다. 신경망 앙상블의 공분산을 쓰던 [기존 정책](wake/policy.py)과 계산 방식이 다릅니다. 이 점수는 제안한 근사 목적함수이며 전역 최적해와 기대 오차 감소를 보장하지 않습니다.
+Read the winner, update the weights and repeat. A sensor giving the same value at two phases contributes zero for that pair. This heuristic has no global optimality guarantee. The fixed-budget experiment reads two current scalars.
 
-`phase_stop`은 목표 사후 표준편차에 학습 잔차 분산을 반영한 값을 사용합니다. 검증 NRMSE 0.04 이하에서 평균 추가 관측 수를 최소화하도록 검증 분위수 21개와 끝까지 읽는 규칙을 비교합니다. 가능한 규칙이 없으면 최소 검증 오차 규칙을 고르고 `feasible=false`를 기록합니다. 중단 이후에는 값을 요청하지 않습니다. 기본 비교는 중단 없이 현재 성분을 정확히 2개 읽습니다.
+`phase_stop` uses posterior target SD including residual variance. Choose the lowest mean reading count under validation NRMSE 0.04 from 21 uncertainty quantiles plus the full-budget rule. If infeasible, minimize validation error and flag the run.
 
-### 비교 기준선
+## Comparators
 
-- `legacy_fixed`와 `legacy_goal`은 순서대로 기존 고정 배치와 기존 능동 정책입니다. 모델당 400회 최적화로 앙상블 5개와 기준 GRU를 다시 학습합니다.
-- `ridge`는 같은 과거값과 기존 고정 센서의 선형 회귀입니다.
-- `phase_original`은 기존 고정 위치에서 새 모델만 적용해 예측기 변경 효과를 봅니다.
-- `phase_static`은 새 모델에서 고정 후보 쌍 276개를 전부 평가합니다. 각 위상에서 목표 도함수 제곱을 과거와 선택 센서의 피셔 정보 합으로 나눈 값을 위상에 대해 평균해 최소화합니다. 3개 이상은 탐욕적으로 추가합니다. 첫 값은 선택된 쌍의 두 후보 중 하나입니다.
-- `phase_active`가 위의 위상 구분 점수를 씁니다. 각 시드의 같은 29개 예측에 대해 센서 선택과 읽기까지 포함한 배치 시간을 7번 재고 중앙값을 구합니다. 각 방법의 요약은 시드별 중앙값의 중앙값입니다. 학습, 모델 로딩과 실제 센서의 통신 지연은 제외합니다.
+- `legacy_goal` and `legacy_fixed` retrain the v0.1 ensemble and history GRU with 400 updates per model. `ridge` uses the fixed sensors.
+- `phase_original` uses the legacy fixed layout with the phase predictor.
+- `phase_static` evaluates all 276 pairs. Minimize phase-averaged squared target derivative divided by the combined Fisher information from history and selected probes. Extend larger sets greedily.
+- `phase_active` uses the score above. For each method and seed, time a batch of 29 forecasts seven times. Report the median of per-seed medians. Exclude fitting, loading and communication latency.
 
-동일한 시험 시계열에서 2001–2030의 별도 잡음 시드를 사용한 보조 비교도 실행합니다. 이 결과는 측정 잡음에 대한 민감도를 보여줍니다. 시계열 자체가 새로 생기지는 않습니다. 과거 연구에서 같은 시험 구간을 이미 확인했으므로 완전히 독립적인 외부 검증으로 해석할 수 없습니다.
+Additional noise seeds 2001–2030 vary measurement noise on the same previously examined test interval. They give a sensitivity study within one trajectory.
 
-## 2. 고주파 성분 변화에 따라 계산 해상도 선택
+## Spectral solver
 
-공간은 $[0,2\pi)^2$이며 양축 주기 경계, 평균 유속 0, 외력 0입니다. 점성계수 $\nu$를 갖는 2차원 비압축성 나비에–스토크스 방정식을 와도 형태로 풉니다.
+On $[0,2\pi)^2$ with periodic boundaries, zero mean velocity and no forcing, solve
 
 $$
 \partial_t\omega=-\nabla\cdot(\mathbf u\omega)+\nu\Delta\omega,\quad
 -\Delta\psi=\omega,\quad \mathbf u=(\partial_y\psi,-\partial_x\psi).
 $$
 
-- 비선형 플럭스는 실공간에서 계산한 뒤 푸리에 공간으로 변환합니다. $\max(|k_x|,|k_y|)<N/3$인 모드만 보관합니다. 확산은 적분인자로 처리하고 비선형항은 3차 Runge–Kutta로 전진합니다. 매 단계 CFL 점검에 실패하면 작은 시간 간격으로 재실행하도록 중단합니다.
-- 4스텝마다 각 모드의 진폭 $a_k$에 대해 직전 값 $b_k$를 이용한 $a_k+\max(a_k-b_k,0)$로 다음 구간의 진폭을 보수적으로 추정합니다. 격자를 바꾼 직후에는 현재 진폭만 사용합니다.
-- 현재 허용 파수의 약 87% 이후에 있는 예측 와도의 L2 노름 비율이 0.004보다 크면 한 단계 확대합니다. 한 단계 작은 격자에서 같은 비가 0.002보다 작고 변화 이력을 확보했을 때만 축소합니다. 해상도는 48, 64, 96, 128, 160, 192 중 하나입니다. 축소 때 버린 모드는 확대해도 원래 값으로 복원되지 않습니다.
-- 생체모방 요소는 약한 전체 정보로 다음에 정밀하게 확인할 대상을 정하는 과정입니다. 센서 실험에서는 위치와 성분을, 유체 계산에서는 전체 주파수 대역의 상한을 바꿉니다. 현재 격자는 공간적으로 균일하며 국소 격자 세분화나 망막 구조 자체의 모사는 구현하지 않았습니다.
+Evaluate the flux in real space and keep $\max(|k_x|,|k_y|)<N/3$. Integrate diffusion with an integrating factor and the nonlinear term with third-order Runge–Kutta. A CFL violation aborts the run.
 
-### 계산 속도 판정
+Every four steps estimate future spectral magnitude by $a_k+\max(a_k-b_k,0)$, where $b_k$ is the previous magnitude. After a resize, use $a_k$ alone. Expand one level if the predicted fraction of the vorticity L2 norm beyond about 87% of the retained band exceeds 0.004. Shrink with available history only if the corresponding test on the next smaller grid is below 0.002. Available sizes are 48, 64, 96, 128, 160 and 192. Growing the grid cannot recover discarded modes.
 
-점성계수 0.016의 와류 병합과 감쇠 유동, 0.001의 전단층 말림을 씁니다. 동일한 초기 스펙트럼을 각 격자에 투영합니다. 물리 시간 0–4를 $\Delta t=0.0125$로 적분합니다. 256²·0.00625 기준해와 초기 시각을 포함한 41곳에서 비교합니다. 각 시각의 더 작은 격자를 기준해 크기로 푸리에 영 채움한 후 상대 L2 오차를 계산합니다. 속도장과 와도장 최대 상대오차가 각각 0.001, 0.005 이하여야 통과합니다. 별도 수렴 검사는 같은 초기 스펙트럼을 320²·0.003125로 적분합니다.
+## Timing and error
 
-고정 12종과 적응형을 같은 적분기로 풉니다. 준비 실행 후 순서를 섞어 3회 측정합니다. 초기 격자 투영, 시간 적분, 적응 판단, 격자 변경과 메모리 스냅샷을 포함합니다. 초기 조건 생성, 기준해 생성, 오차 채점, 그림과 파일 저장은 측정 밖입니다. 가장 빠른 통과 고정 격자의 중앙시간을 적응형 중앙시간으로 나눕니다. 두 방식 중 하나라도 통과 사례가 없으면 배수를 보고하지 않습니다. 합산한 계산점 수 $3\sum_t N_t^2$는 작업량 지표이며 실제 시간과 별도로 기록합니다.
+Vortex merger and decay use viscosity 0.016. Shear uses 0.001. Project the same initial spectrum onto each grid and integrate from 0 to 4 with $\Delta t=0.0125$. Compare to 256² at 0.00625 at 41 times including the initial state. Zero-pad smaller spectra and compute relative L2 errors. Require peak errors at most 0.001 in velocity and 0.005 in vorticity. The convergence check uses 320² and 0.003125.
 
-### 배경 문헌
+Warm up each method and shuffle twelve fixed grids plus the adaptive grid for three rounds. Time projection, stepping, control, resizing and in-memory snapshots. Exclude initial data generation, reference integration, scoring, plots and disk writes. Divide the fastest passing fixed median by the adaptive median if both pass. Count $3\sum_t N_t^2$ stage points separately.
 
-- [Phase-synchronization properties of laminar cylinder wake for periodic external forcings](https://doi.org/10.1017/jfm.2020.772)는 실린더 후류의 위상 기술과 관련됩니다.
-- [Goal-Oriented Bayesian Optimal Experimental Design for Nonlinear Models](https://arxiv.org/abs/2403.18072)는 목표 지향적 실험 설계의 배경입니다.
-- [Late states of incompressible 2D decaying vorticity fields](https://arxiv.org/abs/chao-dyn/9709020)는 주기 영역의 감쇠 와도 계산을 다룹니다.
-- [Error-driven adaptive mesh refinement for unsteady turbulent flows in spectral-element simulations](https://www.sciencedirect.com/science/article/pii/S0045793022003280)는 오차 기반 해상도 선택의 관련 연구입니다.
+## Background
 
-위상 표현, 베이즈 추론, 푸리에 의사스펙트럴 방법, 적응형 해상도는 기존 연구와 연결되는 기법입니다. 이 구현의 센서 점수와 해상도 제어 규칙은 실험용 설계입니다. 선행연구 대비 최초성을 주장하지 않습니다.
+[Phase synchronization in cylinder wakes](https://doi.org/10.1017/jfm.2020.772), [goal-oriented Bayesian design](https://arxiv.org/abs/2403.18072), [decaying 2D vorticity](https://arxiv.org/abs/chao-dyn/9709020) and [error-driven refinement](https://www.sciencedirect.com/science/article/pii/S0045793022003280) inform these experiments. The specific scores and control rules are experimental designs. We make no claim of priority.
