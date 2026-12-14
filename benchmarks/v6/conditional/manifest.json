@@ -1,0 +1,83 @@
+{
+  "version": "0.6.0",
+  "repeats": 3,
+  "workers": 1,
+  "seed": 27182,
+  "environment": {
+    "platform": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.2",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "numpy": "2.4.3",
+    "scipy": "1.17.1"
+  },
+  "limits": {
+    "wake_l2": 0.01,
+    "drag_relative": 0.01,
+    "lift_rmse": 0.05,
+    "probe_rmse": 0.02
+  },
+  "discard": 80,
+  "reference_d": 60,
+  "source": {
+    "channel.cpp": "2aa782af00a53b4ed06387a832ae843b16eb5c6b3b4f17cda6366d0aacc34859",
+    "channel.py": "c6f722665b20cab253cf0f3330a1dd7a4b2bb076caf5b29bfc4e3718c40441d1",
+    "regimes.py": "259ce6ce24be195e27bd415870527ac845106ef485cb2f73477b7e3c0a5ad85f",
+    "sweep.py": "40a9708985938b23b176104b779624cfc651313ec931554a727a989ca18550ad",
+    "cylinder_bench.py": "72e8b46569ea923434331dfe30515b6555778fe64bbd61c4f45f64fea56af8c5",
+    "cylinder.py": "939d75ac3e0c370cc70a04a39d455e76fbee0b2090e2d05b5da2f7bceb2d93fa",
+    "local_focus.py": "f9dbbbcaa163d7c5c6afe85df4ff0cff83f19c973076256bcdd9d6fe58bb9ecc",
+    "phase.py": "7c4b2b5704ac980294f26b5630b7137584c00db875f63421255a88869c574b9a",
+    "data.py": "23eec67551e833af0d9fe94798e67cc12d98d6c88f5a16ce6810edfa3d3e0cfa",
+    "unsteady.cpp": "e5d72ab8ae042994204d6e87224070a5f1ef41931fd01ff5362c3abcc1f0fdf3",
+    "driven.py": "4ba0caf34f84d635aba337c1cdea4439cff519983504313ed785ad94fa754fba",
+    "online.py": "04e763bdd125bf64cdee45692bcb1ed9cf3207c63ef003c34f7ab5274807c5d4",
+    "live.py": "ba4d7ebf3326b9221033fa87def25c1e597a6736da779fd0a030f54b745f8904",
+    "study.py": "02b64d0012cf6f90dc1118285995b3c97ad918ba2f8fce007f0aa485830bd08c",
+    "inlets.py": "d45b6f480950cc79ba5df8f2cfc3f9b9dcdc1a8715b0fde81cf3051376c79822",
+    "standards.py": "51f577729a3cedf76595d4ae643f91e9b4b6c39748617bd781d2c2095101d718",
+    "transport.py": "579cde6b2b4018e93cedbf37489a35c3bd8e93b005f6c70b79367f6217c8e092",
+    "guided.py": "b88b2f9a241e0d2de4906d6dbd2fe7f5d8c32777f1a994424651ce6805df02f6",
+    "generalize.py": "4b9d4fc41e4f85eac02fff1d595a7f2a685d1cc23eed6acd67ddcfe6ad23a069"
+  },
+  "cases": {
+    "random60a": {
+      "reynolds": 60,
+      "profile": "random",
+      "seed": 600600,
+      "frames": 200,
+      "initial_sha256": "ca990ec86668c96fdfc2da8d89adbc9de9e0bd558687ed763294a787be557d80",
+      "reference_sha256": "1c39e09ae827e8e72571023b3f0acdb1f0881bc53608c62c3984271d03e46d74",
+      "prediction_sha256": "96d42db9e4337cdf1acde33af2f39ba628c000e51876f5d683122d0bdd0d5582",
+      "drive_sha256": "2c0d3821c6048fb6ff0b12afe0fd7c95a7bc2f5be670240317359e8cc4270fb0"
+    },
+    "rapid60b": {
+      "reynolds": 60,
+      "profile": "rapid",
+      "seed": 610601,
+      "frames": 200,
+      "initial_sha256": "a2300a01eb6faecd757438d893d464ae68c9de13f77bd075e574957d85b4f3e9",
+      "reference_sha256": "67ea8081f653a5e540f209b62395aa0ef8561373140f8320989150ac9af9bca7",
+      "prediction_sha256": "b8e9511037f2efc034369edb6745593ec6d8955d59d1f074274b4b9ca5206681",
+      "drive_sha256": "ebe803d79bc875db9fb8301d7db03b1b4d3cc3f511f5e09b67ada9078faf0c65"
+    },
+    "bursts60b": {
+      "reynolds": 60,
+      "profile": "bursts",
+      "seed": 620601,
+      "frames": 200,
+      "initial_sha256": "5158d9baa93b364c0a5caec7f1874d0ddad396aa9ca1a9181165888880aa99be",
+      "reference_sha256": "69c5867451d4ea7343b9896ca5c12307c9aac6888dbb14a9c46d9dd8e0e75a20",
+      "prediction_sha256": "1de4aa874f9621dcc0f51c13dc90642c63a548da4df436d82c1d08d9bd61fc67",
+      "drive_sha256": "5c66cdbc504845a7a86955a4bca3c9be4c9fea22dc6a12d2c596232254a62024"
+    }
+  },
+  "results": {
+    "forecast.csv": "3f16f4f7773114a895ca2cc59e792773374135860cb098449989888487120442",
+    "masks.csv": "28513d25bbd379efe5d21540b18c8524addbd1473d35cb5cb99914e560d22372",
+    "samples.csv": "142cab7947f642c81274440b4d781fc5be45286d1f8f46348c04c84c86df9c60",
+    "scores.csv": "fddd56f479cb07f52369762f936bf1133cd2355b0d6f3d628a5d28dbf4c6a901",
+    "summary.csv": "d976b69d2966e1e66a8f2771d3a9d682801838806e90bc180f6d13739231cebb",
+    "times.csv": "b0f8aaf9838f93561006fbdebf73fc9df59643da268d59d72abaa69976680573"
+  }
+}

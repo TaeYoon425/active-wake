@@ -1,0 +1,72 @@
+{
+  "version": "0.6.0",
+  "repeats": 0,
+  "workers": 1,
+  "seed": 27182,
+  "environment": {
+    "platform": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.2",
+    "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+    "numpy": "2.4.3",
+    "scipy": "1.17.1"
+  },
+  "limits": {
+    "wake_l2": 0.01,
+    "drag_relative": 0.01,
+    "lift_rmse": 0.05,
+    "probe_rmse": 0.02
+  },
+  "discard": 80,
+  "reference_d": 60,
+  "source": {
+    "channel.cpp": "2aa782af00a53b4ed06387a832ae843b16eb5c6b3b4f17cda6366d0aacc34859",
+    "channel.py": "c6f722665b20cab253cf0f3330a1dd7a4b2bb076caf5b29bfc4e3718c40441d1",
+    "regimes.py": "259ce6ce24be195e27bd415870527ac845106ef485cb2f73477b7e3c0a5ad85f",
+    "sweep.py": "40a9708985938b23b176104b779624cfc651313ec931554a727a989ca18550ad",
+    "cylinder_bench.py": "72e8b46569ea923434331dfe30515b6555778fe64bbd61c4f45f64fea56af8c5",
+    "cylinder.py": "939d75ac3e0c370cc70a04a39d455e76fbee0b2090e2d05b5da2f7bceb2d93fa",
+    "local_focus.py": "f9dbbbcaa163d7c5c6afe85df4ff0cff83f19c973076256bcdd9d6fe58bb9ecc",
+    "phase.py": "7c4b2b5704ac980294f26b5630b7137584c00db875f63421255a88869c574b9a",
+    "data.py": "23eec67551e833af0d9fe94798e67cc12d98d6c88f5a16ce6810edfa3d3e0cfa",
+    "unsteady.cpp": "e5d72ab8ae042994204d6e87224070a5f1ef41931fd01ff5362c3abcc1f0fdf3",
+    "driven.py": "4ba0caf34f84d635aba337c1cdea4439cff519983504313ed785ad94fa754fba",
+    "online.py": "04e763bdd125bf64cdee45692bcb1ed9cf3207c63ef003c34f7ab5274807c5d4",
+    "live.py": "ba4d7ebf3326b9221033fa87def25c1e597a6736da779fd0a030f54b745f8904",
+    "study.py": "02b64d0012cf6f90dc1118285995b3c97ad918ba2f8fce007f0aa485830bd08c",
+    "inlets.py": "d45b6f480950cc79ba5df8f2cfc3f9b9dcdc1a8715b0fde81cf3051376c79822",
+    "standards.py": "51f577729a3cedf76595d4ae643f91e9b4b6c39748617bd781d2c2095101d718",
+    "transport.py": "579cde6b2b4018e93cedbf37489a35c3bd8e93b005f6c70b79367f6217c8e092",
+    "guided.py": "b88b2f9a241e0d2de4906d6dbd2fe7f5d8c32777f1a994424651ce6805df02f6",
+    "generalize.py": "4b9d4fc41e4f85eac02fff1d595a7f2a685d1cc23eed6acd67ddcfe6ad23a069"
+  },
+  "cases": {
+    "long80": {
+      "reynolds": 80,
+      "profile": "rapid",
+      "seed": 630801,
+      "frames": 400,
+      "initial_sha256": "171033a1768843ccfcfbed223137b96ffb50426cd6b5ff1389dc8b04e9f16571",
+      "reference_sha256": "f6225093d658b5a50e4f82bd78b118603f15342f5abfea6d7e47d82a6c4b7c16",
+      "prediction_sha256": "b9bc9a3698abc3b4b069f4ac5ad62beb612e3a73902d3c058d8834fbfc672f64",
+      "drive_sha256": "089c68c154a1dd1ab0257e90239d3394a3198b5cc33f18944bf112db7b76f0ab"
+    },
+    "long140": {
+      "reynolds": 140,
+      "profile": "bursts",
+      "seed": 631401,
+      "frames": 400,
+      "initial_sha256": "bde739b41ba535e71948123ee43869069d75dffd5cd4d94023f77267287bae5d",
+      "reference_sha256": "53a65ba6ad71380a9a7dfbc6cb09370ea0ba74bf4f17adcdea812c3b75640a6d",
+      "prediction_sha256": "c298f654ed6b4fc44abe75a0b021f235e7c62d169bbb944008aa3882270a4554",
+      "drive_sha256": "65a241003b809ba09d90f095eb955026602127b56ee225b5a563ee0b4672a511"
+    }
+  },
+  "results": {
+    "forecast.csv": "cb357e1d3885e78f97e2c1ef5dd2c3729e68628b188654ae74392b5a06101f78",
+    "masks.csv": "9d572ab93e63bdb2626c12acbe54cd4a28a454c7f38819550397665bf38f2516",
+    "samples.csv": "27356a7c0fd8f1031895fb5fe7bde84d6e862a15b9a5e4d82806fc2a45a6ca73",
+    "scores.csv": "871611c1bae0bb6c953ca2bdc5ebc6ec9d0e39075bea074e2e6cc01f238eb936",
+    "summary.csv": "98215b8a9a54db03877d778a3b5ba960ae9b236f3c268987a45990e76c04f3d7"
+  }
+}

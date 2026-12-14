@@ -1,5 +1,6 @@
 """Run the current sources on a new Colab VM without forwarding GitHub credentials."""
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
@@ -105,7 +106,16 @@ def main():
                           .replace("__MODULE__", module))
         cli("new", *(["--gpu", args.gpu] if args.gpu else []))
         try:
-            cli("upload", str(root / upload), upload)
+            try:
+                cli("upload", str(root / upload), upload)
+            except subprocess.CalledProcessError:
+                # Some new runtimes can execute cells before the contents API
+                # accepts an upload. Carry the same small, source-only ZIP.
+                print("Retrying the source transfer inside the runtime.", flush=True)
+                data = base64.b64encode((root/upload).read_bytes()).decode("ascii")
+                prefix = ("from pathlib import Path\nimport base64\n"
+                          f"Path({upload!r}).write_bytes(base64.b64decode({data!r}))\n")
+                script.write_text(prefix + script.read_text())
             cli("exec", "--timeout", "7200" if args.sweep or args.online or args.generalize else "3000" if args.cylinder else "420", "-f", str(script))
             dest = root / "result.zip"
             cli("download", result + ".zip", str(dest))

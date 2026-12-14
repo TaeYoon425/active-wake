@@ -1,122 +1,106 @@
 # Active Wake
 
-**An online model predicts the next velocity field and steers a fine grid in a two-dimensional cylinder wake.** The solver integrates every lattice step, even when the inlet changes unpredictably. It learns from its own observations during the run.
+**Active Wake predicts where to refine a two-dimensional cylinder wake.** A small online model learns how velocity changes move across the wake. The flow solver still advances every lattice step. The model moves the edges of the fine mesh, with an optional higher resolution for stronger or longer runs.
 
-[Open in Colab](https://colab.research.google.com/github/TaeYoon425/active-wake/blob/main/notebooks/ActiveWake_Online.ipynb) · [Numerical method](METHOD_V5.md) · [Evaluation protocol](PROTOCOL_V5.md) · [Benchmark records](benchmarks/v5) · [Apache-2.0](LICENSE)
+[Open in Colab](https://colab.research.google.com/github/TaeYoon425/active-wake/blob/main/notebooks/ActiveWake_Generalization.ipynb) · [Method](METHOD_V6.md) · [Primary protocol](PROTOCOL_V6.md) · [Resolution protocol](PROTOCOL_RESOLUTION.md) · [Measurements](benchmarks/v6) · [Apache-2.0](LICENSE)
 
-![A predicted wake, the computed field with active tiles, and the residual for the same instant](benchmarks/v5/prediction.png)
+![Predicted, computed and reference transverse velocity at Re 80. The black line marks the moving mesh boundary.](benchmarks/v6/wake.png)
 
-## How much faster at equal accuracy?
+## How well does the model generalize?
 
-Version 0.5 matched or improved **all four errors in two of five primary cases**. Including online training, the new solver was **1.11× faster at Re 60** and **1.07× faster at Re 80** on an ARM Mac. A Colab CPU repeated the same Re 80 trajectory at **1.51×**. Adding initial flow development to both sides reduced those ratios to 1.04×, 1.02× and 1.14×. In [two additional random tests](#two-additional-tests-with-new-random-inlets), the Re 60 case passed strict comparison and the Re 80 case missed the wake limit.
+**Prediction improved on all 24 unseen inputs.** On identical observation histories, the median one-step velocity error fell from 0.601% to 0.217%. Against the next fine-grid field it fell from 0.958% to 0.609%, improving on 23 inputs. Better forecasts were less reliable as a guide to accumulated simulation error.
 
-We compare with the same single-threaded C++17 lattice Boltzmann solver on a uniform grid. For each primary case we choose the fastest qualifying grid among 20, 30 and 40 cells per cylinder diameter. All errors use a separate 60-cell solution. **Strict** requires every error to be no larger than its uniform counterpart. **Tolerance only** means at least one error increased while staying within the limits.
+We test a 2D channel with a circular cylinder. All solvers share the same C++17 lattice Boltzmann kernel, inlet and restart. We compute errors against an independent uniform solution with 60 cells per diameter. **Within limits** requires wake velocity and mean drag errors at most 1%, lift RMSE at most 0.05 and transverse probe RMSE at most 0.02. **Strict parity** also requires every error to be no larger than on the coarsest passing uniform grid among 20, 30 and 40 cells per diameter.
 
-| Inlet | Grid | Uniform | Online with training | Wake error, uniform → online | Ratio | With spin-up | Accuracy |
-|---|---:|---:|---:|---:|---:|---:|---|
-| Re 60, ramp | 30 | 2.274 s | 2.048 s | 0.469% → 0.321% | **1.11×** | 1.04× | Strict |
-| Re 80, chirp | 30 | 2.274 s | 2.129 s | 0.470% → 0.407% | **1.07×** | 1.02× | Strict |
-| Re 100, gusts | 30 | 2.259 s | 1.937 s | 0.584% → 0.478% | 1.17× | 1.05× | Tolerance only |
-| Re 120, random | 30 | 2.259 s | 1.966 s | 0.824% → 0.629% | 1.15× | 1.04× | Tolerance only |
-| Re 150, new seed | 40 | 5.265 s | 1.993 s | 0.389% → 0.846% | 2.64× | 1.58× | Tolerance only |
-| Re 80, Colab repeat | 30 | 15.576 s | 10.299 s | 0.470% → 0.407% | **1.51×** | 1.14× | Strict |
+| Evaluation | Mesh policy | Within limits | Strict parity | Median wake error |
+|---|---|---:|---:|---:|
+| 24 unseen inputs | Version 0.5 | 17/24 | 4/24 | 0.571% |
+| Same 24 inputs | Version 0.6 with 20/40 cells per diameter | 18/24 | 3/24 | 0.575% |
+| Retrospective replay of those 24 | Resolution selection | 24/24 | 6/24 | 0.471% |
+| Nine fresh inputs | 20/40 throughout | 8/9 | 0/9 | 0.596% |
+| Same nine fresh inputs | Resolution selection | **9/9** | **3/9** | **0.420%** |
 
-Mean drag and wake velocity each allow 1% relative error. Lift and transverse probe velocity allow absolute RMSE of 0.05 and 0.02 in normalized units. Re 100 and 120 had larger drag and probe errors than the uniform baseline. At Re 150 the 30-cell grid just missed the limit at **1.00093%** wake error. It took 2.261 s, only 1.13× the online time. The resulting switch to the 40-cell baseline explains the large 2.64× ratio. All four errors were higher than on that finer grid.
+The first study used two independent seeds at each combination of Re 60, 80, 110 and 140 with three inlet families. All six failures of the 20/40 controller were at Re 110 or 140. **After seeing these results** we introduced a rule that selects 30/60 for Re ≥ 100 or more than 200 frames. The replay on those inputs measures the effect of changing resolution. The independent test of the rule uses nine different signals at Re 70, 100 and 130.
 
-![Time ratios, cost of grid control and one-step forecast errors under different inflows](benchmarks/v5/comparison.png)
+For a separate 400-frame stress test, the rule passed at Re 80. At Re 140 the wake error fell from 1.580% to 1.115%, still above the limit. This study covers prescribed inlet changes in one confined geometry. It establishes no accuracy guarantee for long runs, turbulence, other geometries or other CFD codes.
 
-The Mac results use three shuffled rounds for six methods at each inlet. The online solver was faster than the selected uniform baseline in all 15 primary pairs. Colab ran three methods with the 30-cell comparator fixed. Timings include initialization from the developed field, all online training, prediction, grid changes, boundary transfers and field sampling. Separate compilation, reference generation, scoring and file writes are excluded. The spin-up column adds the shared measured time to generate the initial flow. Three timings describe one trajectory per inlet.
+[24-case results](benchmarks/v6/held/summary.csv) · [Grouped comparisons](benchmarks/v6/groups.csv) · [Long runs](benchmarks/v6/stress/summary.csv) · [Retrospective replay](benchmarks/v6/retro/summary.csv) · [Nine new cases](benchmarks/v6/fresh/summary.csv)
 
-[All four errors](benchmarks/v5/mac/scores.csv) · [Mac timings](benchmarks/v5/mac/times.csv) · [Colab repeat](benchmarks/v5/colab/summary.csv) · [Setup times](benchmarks/v5/mac/manifest.json)
+![Pairwise wake error before resolution selection. Red markers indicate failures on at least one diagnostic.](benchmarks/v6/accuracy.png)
 
-## Two additional tests with new random inlets
+## Speed including all training
 
-The first four inlet profiles were visible during development. We kept the Re 150 seed unused until the main study. After seeing the primary results we [specified two additional inlet traces](scripts/confirm_online.py) at the Reynolds numbers that had passed strict comparison. The solver, thresholds and predictors stayed fixed. These runs test whether the results carry to new signals at the same nominal Reynolds numbers.
+Each timed method starts from a shared flow state with a cold model. We charge initialization, observations, online learning, prediction, grid changes, transfers, integration and output sampling. The table gives medians of three single-threaded CPU rounds. Ratios divide uniform time by candidate time. The last time ratio adds the measured common spin-up to both. A ratio below 1 means the candidate took longer. A dash suppresses a failed comparison.
 
-| New trace | Uniform | Online | Wake error, uniform → online | Ratio | With spin-up | Accuracy |
-|---|---:|---:|---:|---:|---:|---|
-| Re 60, seed 26061 | 2.258 s | 2.019 s | 0.451% → 0.276% | 1.12× | 1.04× | Strict |
-| Re 80, seed 26081 | 3.336 s | 1.977 s | 0.643% → 1.138% | — | — | Failed |
+| Preselected inlet | Uniform | 0.6 | Ratio | With spin-up | Accuracy |
+|---|---:|---:|---:|---:|---|
+| Random 80 A | 2.266 s | 1.496 s | 1.51× | 1.15× | Within limits |
+| Random 140 A | 2.270 s | 1.410 s | — | — | Failed |
+| Rapid 60 A | 2.249 s | 1.535 s | 1.47× | 1.12× | Within limits |
+| Rapid 110 A | 2.347 s | 1.530 s | — | — | Failed |
+| Bursts 80 A | 2.292 s | 1.514 s | 1.51× | 1.15× | Within limits |
+| Bursts 140 A | 2.381 s | 1.758 s | 1.35× | 1.10× | Within limits |
+| Random 80 A on Colab | 18.115 s | 8.452 s | 2.14× | 1.25× | Within limits |
 
-The new Re 80 signal exceeded the 1% wake limit. No qualified speedup is reported. Its one-step prediction error against the next simulated state was just 0.305%, while the error against the finer field was 1.187%. A small local prediction error cannot certify the accuracy of an entire simulation. The new Re 60 signal passed all four strict checks. Across the seven distinct inlet traces, three passed strict comparison and six met the common limits.
+All rows above use 20/40 against uniform 30. None reached strict parity. We subsequently timed **all three strict passes** from the 24-case study. Those three Re 60 cases each ran at about **1.48×**, or **1.14×** with spin-up. They were selected after scoring. The Colab repeat uses the same input as the first row.
 
-[Additional scores](benchmarks/v5/confirmation/scores.csv) · [Paired timings and forecast skill](benchmarks/v5/confirmation/summary.csv)
+### Fresh rapid inputs with resolution selection
 
-## What changed
+| Re | Grid pair | Uniform | Selected | Ratio | With spin-up | Accuracy |
+|---:|---|---:|---:|---:|---:|---|
+| 70 | 20/40 | 3.016 s | 1.579 s | 1.91× | 1.27× | Within limits |
+| 100 | 30/60 | 2.249 s | 4.086 s | **0.55×** | 0.76× | Strict |
+| 130 | 30/60 | 5.198 s | 3.994 s | 1.30× | 1.16× | Within limits |
 
-The [previous study](V4.md) relied on recurrence to skip part of a periodic trajectory. This study makes **no cycle jumps**. The new [velocity model](wake/online.py) starts with zero weights. It learns a six-lag correction to linear extrapolation, sharing coefficients across 4,060 measured velocity components. The first observation is the restart field. Every future observation becomes a training target only after the physical solver reaches it.
+At Re 100, meeting strict parity took 82% longer than uniform 30. At Re 130, uniform 30 failed, so the comparator was uniform 40. Re 70 uniform times varied from 2.261 to 3.512 seconds. These are small, machine-specific timing samples.
 
-The controller ranks tiles by the curvature of the predicted field and normally rechecks placement every three frames. A large forecast error brings the next check forward. The [new interface](wake/unsteady.cpp) predicts intermediate boundary populations from the current and previous values. This reduces interpolation work and synchronizes just one parent layer during fine substeps. The [method notes](METHOD_V5.md) cover the transfer stencil, its empirical coefficients and limitations.
+[Primary timings](benchmarks/v6/timed/times.csv) · [Re 60 conditional timings](benchmarks/v6/conditional/summary.csv) · [Colab](benchmarks/v6/colab/summary.csv) · [Fresh timings](benchmarks/v6/fresh/times.csv)
 
-**Grid control cost fell 19.0–39.4% on the Mac** relative to the earlier phase controller, even with the new model's training counted. Median online fitting took 27–30 ms per 200-frame simulation. The model uses no separate training data collection. It observes the full sampled wake and predicts both velocity components one frame ahead. It has no access to the future inlet.
+## Run a simulation
 
-| Mac case | Hold last field | Linear extrapolation | Online forecast | Online forecast vs fine grid |
-|---|---:|---:|---:|---:|
-| Re 60 | 5.456% | 1.607% | 0.208% | 0.342% |
-| Re 80 | 6.810% | 2.198% | 0.371% | 0.508% |
-| Re 100 | 8.249% | 2.948% | 0.760% | 0.807% |
-| Re 120 | 8.643% | 3.264% | 1.090% | 1.131% |
-| Re 150 | 10.041% | 3.960% | 1.802% | 1.768% |
-
-The first three columns compare a prediction to the next computed field. The last also includes the accumulated flow error against the 60-cell reference. All use 120 matching frames without phase alignment. See [per-frame forecast records](benchmarks/v5/mac/forecast.csv).
-
-### How much does prediction contribute?
-
-The `live` control uses the same accelerated interface with the current field and no early checks. The `world` model reduced integrated wake error relative to `live` at Re 60, 80 and 100. At Re 120 and 150 the current-field rule was more accurate. For Re 60 the current-field solver also passed strict parity and took 2.024 s versus 2.048 s with prediction. At Re 80 its probe error exceeded the uniform error, while the online predictor passed all four comparisons. The speed gains reflect improvements to both the grid and its controller. These experiments cannot attribute all of the savings to prediction.
-
-This is a short, confined 2D resolution study. A finer grid has its own discretization error. The results do not establish accuracy for long-term, turbulent or three-dimensional flows. No external solver timings or laboratory measurements enter these ratios.
-
-## Run the solver
-
-Open the [standalone notebook](notebooks/ActiveWake_Online.ipynb) on a Colab CPU and choose **Runtime → Run all**. The default repeats Re 80. Disable `REPLICATION` and set `CASE` to `all` for the full primary study. The notebook includes the numerical source, tests, diagnostics and a ZIP download.
-
-For Linux or macOS, use Python 3.10+ and a C++17 compiler. The kernel builds in a temporary directory. Set one numerical thread per process for the timing comparison.
+Use Python 3.10 or newer, a C++17 compiler and a CPU. From the repository root, install the package and set single-threaded numerical libraries for reproducible timing.
 
 ```bash
-git clone https://github.com/TaeYoon425/active-wake.git
-cd active-wake
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install .
+python -m pip install -e .
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
-active-wake-online --cases chirp80 --repeats 3 --out runs/example --arrays
-python scripts/audit_online.py runs/example --arrays
 ```
-
-To run the online solver by itself, use the Python API. The last axis holds streamwise and transverse velocity in units of nominal inlet speed.
 
 ```python
-from wake.driven import CASES
-from wake.live import develop, rollout, warmup
+from wake.inlets import HELD
+from wake.live import develop, warmup
+from wake.resolution import parent_resolution, resolve
 
 warmup()
-start = develop(CASES["gust100"])
-run = rollout(start, "world")
+start = develop(HELD["rapid110a"])
+run = resolve(start, frames=200)
+print(parent_resolution(start.case.reynolds, 200))  # 30
+print(run.predictions.shape)  # 200 x 29 x 70 x 2
 print(run.trace.seconds, run.fit_s, run.changes)
-print(run.predictions.shape)  # 200 frames, 29 rows, 70 columns, 2 components
-print(run.predictions[149, 14, 20], run.trace.wake[149, 14, 20])
 ```
 
-## Reproduce the measurements
+Use `wake.guided.integrate(start)` to force 20/40. Both models learn from the observed wake without access to future inlet samples. The [forecast study](METHOD_V6.md) describes the data consumed, the geometry and the no-forecast controls.
 
-Use fresh output directories. The [Colab CLI](https://github.com/googlecolab/google-colab-cli) command requires authentication. The runner starts its own CPU session and stops it after downloading the results.
+![One-step errors on matched histories against the next computed state and the finer solution](benchmarks/v6/forecast.png)
+
+## Reproduce and audit
+
+Use fresh output directories. Select `REPEATS = 0` in the notebook for an accuracy-only check. The CLI can reproduce a single case, the nine resolution checks or the full validation.
 
 ```bash
-active-wake-online --out runs/mac --repeats 3 --arrays
-python scripts/confirm_online.py --out runs/confirmation --arrays
-python3 scripts/colab_run.py --online --output runs/colab -- --cases chirp80 --repeats 3 --replication
-python scripts/report_online.py runs --arrays runs/mac
+active-wake-generalize --cases random80a --out runs/example --arrays --repeats 3
+python scripts/audit_generalization.py runs/example --arrays
+python -m wake.check_resolution --out runs/fresh --arrays
+python scripts/audit_resolution.py runs/fresh --arrays
+python3 scripts/colab_run.py --generalize --output runs/colab -- --cases random80a --repeats 3
 ```
 
-Verify the committed summaries offline. The optional benchmark dependency supports the older neural sensing tests.
+Verify the published records without running CFD. The full test suite includes older neural sensing tests that use the benchmark extra.
 
 ```bash
-for study in mac colab confirmation
-do
-    python scripts/audit_online.py "benchmarks/v5/$study"
-done
+python scripts/audit_generalization.py benchmarks/v6/{development,held,stress,timed,conditional,colab}
+python scripts/audit_resolution.py benchmarks/v6/{fresh,retro} --previous benchmarks/v6
 python -m pip install -e '.[benchmark]'
 python -m unittest discover -s tests -v
 ```
 
-[Cycle study](V4.md) · [Cylinder and viewer](V3.md) · [Phase and spectral refinement](V2.md) · [GRU sensing](V1.md) · [Attribution](THIRD_PARTY.md) · [License](LICENSE)
+[Full replication and offline viewer](METHOD_V6.md#replication) · [Version 0.5](V5.md) · [Cycle study](V4.md) · [Cylinder viewer](V3.md) · [Phase and spectral refinement](V2.md) · [GRU sensing](V1.md) · [Attribution](THIRD_PARTY.md)

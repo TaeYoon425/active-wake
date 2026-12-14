@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Active Wake · Inlet comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f5;color:#123046;font:15px/1.45 system-ui,sans-serif}main{max-width:1200px;margin:auto;padding:26px 24px 40px}
+header,.row,nav{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(26px,3.3vw,38px);letter-spacing:-.038em;line-height:1.18;margin:6px 0}h2{font-size:17px;letter-spacing:-.02em}
+.tag{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#086f69}p,small,.hint{color:#51687b;font-size:13px}select,button{color:#14394e;font:inherit;font-weight:600;background:#fff;border:1px solid #c4d2d8;padding:9px 13px;border-radius:7px;cursor:pointer}button:disabled{cursor:default;opacity:.38}select{max-width:100%;display:block;margin-top:5px}button:hover:not(:disabled){background:#e9f6f3}
+section{margin-top:18px;background:white;border:1px solid #dbe5e8;border-radius:13px;padding:20px 24px;box-shadow:0 4px 14px #16354f04}
+#status{font-size:13px;font-weight:700;padding:5px 11px;border-radius:5px;background:#e2f4ef;color:#056257}#status.bad{background:#fceae3;color:#a43723}#status.soft{background:#fff4d9;color:#875501}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:18px 0 7px}canvas{display:block;width:100%;height:auto}figure{margin:0}figcaption{font-size:14px;font-weight:690;margin-bottom:6px}
+.field{border:1px solid #dbe5e8}nav{margin-top:16px}input[type=range]{flex:1;min-width:120px;accent-color:#03796c}input[type=checkbox]{accent-color:#03796c}output{min-width:108px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.key{display:inline-block;width:110px;height:8px;border-radius:3px;background:linear-gradient(90deg,#194b87,#f9fbf6,#b9312e);margin:0 4px}.res{background:linear-gradient(90deg,#f8f5e9,#e98c3c,#632354)}
+.lower{display:grid;grid-template-columns:1fr 1.06fr;gap:16px}.lower section{min-width:0}.scroll{overflow:auto}table{width:100%;font-size:13px;border-collapse:collapse;margin:8px 0 14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{padding:6px 5px;border-bottom:1px solid #e3ecee;text-align:right}td:first-child,th:first-child{text-align:left}tr.focus{background:#e8f6f2;font-weight:700}.over{color:#ac3721;font-weight:700;text-decoration:underline}
+#history{margin:16px 0 2px}#forecast{margin-top:13px;padding:11px 13px;background:#f2f7f8;color:#153b4b;border-radius:7px;font-size:14px}
+footer{font-size:13px;line-height:1.6;color:#486177;margin-top:17px}a{color:#056b63}button:focus-visible,select:focus-visible{outline:3px solid #208476}
+@media(max-width:940px){.lower{grid-template-columns:1fr;gap:0}.grid{gap:9px}main{padding:20px 14px}section{padding:17px}}
+@media(max-width:710px){.grid{grid-template-columns:1fr;gap:12px}nav{gap:8px}output{min-width:auto}nav input[type=range]{width:100%;order:-1;flex-basis:100%}section{padding:14px}.row{gap:7px}header label{width:100%}select{width:100%}button{padding:7px 9px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="tag">Active Wake &nbsp; / &nbsp; 0.6 &nbsp; / &nbsp; 2D cylinder</div><h1>Nonperiodic inlet comparison</h1><p>Inspect velocity samples and error histories from the same physical run.</p></div><label class="tag">Inlet and seed<select id="case"></select></label></header>
+<section>
+<div class="row"><h2 id="title"></h2><span id="status" role="status"></span></div>
+<div class="grid">
+<figure><figcaption>Uniform reference · 60 cells/D</figcaption><canvas class="field" id="ref" width="700" height="290" aria-label="Reference transverse velocity"></canvas></figure>
+<figure><figcaption id="solver">Computed wake · 20/40 cells/D</figcaption><canvas class="field" id="sim" width="700" height="290" aria-label="Computed transverse velocity with patch boundary"></canvas></figure>
+<figure><figcaption id="third"></figcaption><canvas class="field" id="detail" width="700" height="290" aria-label="Prediction or velocity error"></canvas></figure>
+</div>
+<div class="row"><small>v/U &nbsp; −1 <span class="key"></span> +1 &nbsp; <span id="ekey">|Δu|/U &nbsp; 0 <span class="key res"></span> ≥0.04</span></small><label><input type="checkbox" id="error" checked> Show error instead of prediction</label></div>
+<nav><button id="prev" aria-label="Previous sampled frame">←</button><input type="range" min="0" max="23" value="13" step="1" id="step" aria-label="Sampled frame"><button id="next" aria-label="Next sampled frame">→</button><output id="frame"></output></nav>
+<p id="location"></p>
+</section>
+<div class="lower">
+<section><h2>Instantaneous wake error</h2>
+<canvas id="history" width="920" height="365" aria-label="Relative L2 error of both velocity components in each frame"></canvas>
+<div class="row"><small><b id="old" style="color:#4c6886">■ 0.5</b> &nbsp; <b id="now" style="color:#007a6b">■ 0.6</b> &nbsp; <b id="uniform" style="color:#af641a"></b></small><small>Frame number</small></div>
+<p id="forecast"></p>
+</section>
+<section><h2>All scored frames</h2><div class="scroll"><table>
+<thead><tr><th>Solver</th><th>Wake</th><th>Drag</th><th>Lift</th><th>Probe</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p>Underline marks a missed limit. Wake and mean drag use relative errors. Lift and the transverse probe use RMSE. Strict parity means all four errors match or improve on the coarsest qualifying uniform grid.</p></section>
+</div>
+<footer>All fields use the sampled wake crop at 10 cells/D, with x/D from 3 to 10 and y/D from 0.6 to 3.5. The black outline shows the fine patch inside this crop. Images use 8-bit display values every five frames. The error chart uses all scored frames. The 1% limit applies to the full scoring window. <a href="https://github.com/TaeYoon425/active-wake/blob/main/PROTOCOL_V6.md">Read the protocol</a>.</footer>
+</main>
+<script type="application/json" id="data">__RESULTS__</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),data=JSON.parse(el("data").textContent);
+const families={random:"Random",rapid:"Rapid",bursts:"Bursts",ramp:"Ramp",chirp:"Chirp",gust:"Gusts"};
+const labels={uniform20:"Uniform 20",uniform30:"Uniform 30",uniform40:"Uniform 40",world:"0.5",fixed:"Fixed",current:"Current",transport:"0.6 · 20/40",resolved:"0.6 · selected"};
+const fmt=x=>(100*x).toFixed(3)+"%";
+const bytes=70*29;
+let cur,pixels;
+for(const [k,d] of Object.entries(data)){
+ const r=d.info;
+ const option=document.createElement("option");
+ option.value=k;
+ option.textContent=(r.parent?"Check · ":"")+families[r.profile]+" · Re "+r.reynolds+" · "+r.seed+(+r.frames>200?" · long":"");
+ el("case").append(option);
+}
+function layer(id,frame,channel){
+ const ctx=el(id).getContext("2d"),mini=document.createElement("canvas");
+ mini.width=70;mini.height=29;
+ const m=mini.getContext("2d"),im=m.createImageData(70,29);
+ const palette=channel===3?[[248,245,233],[233,140,60],[99,35,84]]:[[25,75,135],[249,251,246],[185,49,46]];
+ for(let y=0;y<29;y++)for(let x=0;x<70;x++){
+  const t=pixels.charCodeAt((4*frame+channel)*bytes+(28-y)*70+x)*2/255;
+  const j=t>=1?1:0,i=4*(y*70+x),v=t-j;
+  for(let a=0;a<3;a++)im.data[i+a]=palette[j][a]*(1-v)+palette[j+1][a]*v;
+  im.data[i+3]=255;
+ }
+ m.putImageData(im,0,0);ctx.drawImage(mini,0,0,700,290);
+ if(channel===1){
+  ctx.strokeStyle="#102330";ctx.lineWidth=3.4;ctx.beginPath();ctx.moveTo(0,250);
+  cur.lanes[frame].forEach((w,j)=>{let x=50+5*w;ctx.lineTo(x,250-50*j);ctx.lineTo(x,200-50*j)});
+  ctx.lineTo(0,50);ctx.stroke();
+ }
+}
+function graph(frame){
+ const ctx=el("history").getContext("2d"),n=cur.curves[cur.primary].length;
+ const top=Math.max(1.2,Math.ceil(Math.max(...Object.values(cur.curves).flat())*5)/5);
+ const X=i=>86+(i/(n-1))*819,Y=y=>315-y/top*286;
+ function line(x1,y1,x2,y2,col,w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ ctx.clearRect(0,0,920,365);
+ ctx.font="22px system-ui";ctx.fillStyle="#49647a";ctx.textAlign="right";
+ for(let i=0;i<=4;i++){
+  let v=top*i/4;line(X(0),Y(v),X(n-1),Y(v),"#dae4e9",1.5);
+  ctx.fillText(v.toFixed(2)+"%",79,Y(v)+6);
+ }
+ ctx.textAlign="center";
+ for(let i=0;i<=4;i++){
+  const j=Math.round((n-1)*i/4);
+  ctx.fillText(String(j+81),Math.min(891,X(j)),348);
+ }
+ for(const [k,values] of Object.entries(cur.curves)){
+  ctx.strokeStyle=k===cur.secondary?"#4c6886":k===cur.primary?"#007a6b":"#af641a";
+  ctx.lineWidth=k===cur.primary?4.2:2.8;ctx.beginPath();
+  values.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)));ctx.stroke();
+ }
+ const i=frame*5+4;
+ line(X(i),Y(0),X(i),Y(top),"#122638",2);
+ ctx.beginPath();ctx.arc(X(i),Y(cur.curves[cur.primary][i]),7,0,2*Math.PI);ctx.fillStyle="#122638";ctx.fill();
+}
+function render(){
+ const j=+el("step").value,r=cur.info,err=el("error").checked;
+ el("prev").disabled=j===0;el("next").disabled=j===cur.lanes.length-1;
+ el("frame").textContent="Frame "+(85+j*5)+" / "+r.frames;
+ el("location").textContent="Instantaneous velocity error  "+cur.curves[cur.primary][j*5+4].toFixed(3)+"%  ·  Fine patch ends at x/D  "+cur.lanes[j].map(w=>(3.5+w/20).toFixed(2)).join(", ")+"  from bottom to top.";
+ el("third").textContent=err?"Velocity error · 0.6 vs reference":"Forecast made one step earlier";
+ el("ekey").hidden=!err;
+ layer("ref",j,0);layer("sim",j,1);layer("detail",j,err?3:2);graph(j);
+}
+function choose(){
+ cur=data[el("case").value];pixels=atob(cur.pixels);
+ const r=cur.info,ok=r.passed==="True",strict=r.strict==="True";
+ el("title").textContent=families[r.profile]+" inlet · Re "+r.reynolds+" · seed "+r.seed;
+ el("status").textContent=!ok?"Missed a limit":strict?"Strict parity":"Within limits";
+ el("status").className=!ok?"bad":strict?"":"soft";
+ el("solver").textContent="Computed wake · "+cur.parent+"/"+(cur.parent*2)+" cells/D";
+ el("old").textContent="■ "+labels[cur.secondary];
+ el("now").textContent="■ "+labels[cur.primary];
+ el("uniform").textContent=r.baseline?"■ "+labels[r.baseline]:"";
+ el("step").max=cur.lanes.length-1;el("step").value=13;
+ el("forecast").textContent="On this history, one-step error is "+fmt(+r.temporal)+" for the temporal model and "+fmt(+r.transport)+" for the transport model. The prediction differs from the fine solution by "+fmt(+r.transport_fine)+".";
+ el("scores").replaceChildren();
+ for(const k of [...Object.keys(labels),"limit"]){
+  const tr=document.createElement("tr"),s=cur.scores[k];
+  if(k!=="limit"&&!s)continue;
+  if(k===cur.primary)tr.className="focus";
+  const name=document.createElement("td");name.textContent=labels[k]||"Limit";tr.append(name);
+  for(const [key,limit] of Object.entries({wake_l2:.01,drag_relative:.01,lift_rmse:.05,probe_rmse:.02})){
+   const value=k==="limit"?limit:+s[key],td=document.createElement("td");
+   td.textContent=limit===.01?fmt(value):value.toFixed(4);
+   if(value>limit)td.className="over";tr.append(td);
+  }
+  el("scores").append(tr);
+ }
+ render();
+}
+el("step").oninput=render;el("case").onchange=choose;el("error").onchange=render;
+el("prev").onclick=()=>{el("step").stepDown();render()};
+el("next").onclick=()=>{el("step").stepUp();render()};
+choose();
+</script>
+</body>
+</html>
