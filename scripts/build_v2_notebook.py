@@ -54,6 +54,7 @@ Expand each module to inspect or edit it. After a change, run that cell again be
     for file in paths:
         if file.name in {"test_channel.py", "channel.py", "cylinder.py", "cylinder_bench.py", "local_focus.py",
                          "regimes.py", "test_regimes.py", "sweep.py", "recurrence.py",
+                         "resolution.py", "check_resolution.py", "test_resolution.py",
                          "inlets.py", "standards.py", "generalize.py", "test_generalization.py",
                          "transport.py", "guided.py", "study.py", "live.py", "driven.py", "online.py", "test_online.py"}:
             continue
