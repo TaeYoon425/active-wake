@@ -56,11 +56,12 @@ def main():
     suite.add_argument("--paired", action="store_true", help="Repeat the matched CFD timings")
     suite.add_argument("--v2", action="store_true", help="Run the phase and CFD benchmark on CPU")
     suite.add_argument("--cylinder", action="store_true", help="Run local refinement on CPU")
+    suite.add_argument("--sweep", action="store_true", help="Compare Reynolds numbers and inlet profiles")
     p.add_argument("--gpu", choices=["T4", "L4", "A100"])
     p.add_argument("--output", type=Path, required=True, help="New local result directory")
     p.add_argument("experiment", nargs=argparse.REMAINDER, help="Use -- before experiment options")
     args = p.parse_args()
-    if (args.v2 or args.paired or args.cylinder) and args.gpu:
+    if (args.v2 or args.paired or args.cylinder or args.sweep) and args.gpu:
         p.error("The CFD performance comparison uses CPU only.")
     spec = args.experiment
     if spec[:1] == ["--"]:
@@ -91,12 +92,14 @@ def main():
             module = "scripts.paired"
         if args.cylinder:
             module = "wake.cylinder_bench"
+        if args.sweep:
+            module = "wake.sweep"
         script.write_text(REMOTE.replace("__UPLOAD__", upload).replace("__RESULT__", result)
                           .replace("__MODULE__", module))
         cli("new", *(["--gpu", args.gpu] if args.gpu else []))
         try:
             cli("upload", str(root / upload), upload)
-            cli("exec", "--timeout", "3000" if args.cylinder else "420", "-f", str(script))
+            cli("exec", "--timeout", "7200" if args.sweep else "3000" if args.cylinder else "420", "-f", str(script))
             dest = root / "result.zip"
             cli("download", result + ".zip", str(dest))
             with ZipFile(dest) as z:
@@ -109,6 +112,9 @@ def main():
                 if args.cylinder:
                     required = {"summary.csv", "times.csv", "manifest.json", "decisions.csv",
                                 "world.npz", "fixed.npz", "reactive.npz", "raw.npz"}
+                if args.sweep:
+                    required = {"summary.csv","scores.csv","times.csv","samples.csv",
+                                "masks.csv","manifest.json"}
                 if not required.issubset(z.namelist()) or z.testzip():
                     raise ValueError("Incomplete results")
                 if any(Path(f).is_absolute() or ".." in Path(f).parts for f in z.namelist()):

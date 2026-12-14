@@ -32,3 +32,7 @@ A lift error in coefficient units avoids division by near-zero lift in a steady 
 ## Timing
 
 Use the same machine for each comparison. Warm up the numerical kernel, shuffle method order within timing rounds and retain every timing. Report median wall time and paired ratios across at least three rounds for the primary comparison. Use the fastest passing uniform median per condition. Include restart, integration, controller, transfers and equivalent numerical output. Report compilation, common history generation and policy training separately. Report the ratio with model fitting added as well. Exclude reference generation, scoring and file writes. If either side misses a limit, publish the errors and withhold the matched speedup. Report slowdowns and failed conditions.
+
+## Additional evaluation after development
+
+The seven primary cases were visible while developing the controller. A separate Colab CPU run uses Re = 120 with skew −0.25, amplitude 0.06, forcing frequency 0.10 and a 130-unit spin-up. It uses the same limits and no changes to the controller. The phase model still fits that case's preceding 16 units of coarse history. This is a check on the algorithm at an additional condition, with a fresh fit.

@@ -39,7 +39,15 @@ inline Pop transfer(const Pop& a,Real scale){
     return b;
 }
 
+struct Flow {
+    Real reynolds=100, skew=0, amplitude=0, frequency=0;
+    double start=0;
+    bool compact=false;
+};
+
 struct Grid {
+    Flow flow;
+    long long steps=0;
     int D, nx, ny, stride, area, off[9];
     Real U,tau;
     std::vector<Real> f, next;
@@ -50,9 +58,12 @@ struct Grid {
     int pos(int x,int y)const{return (y+1)*stride+x+1;}
     Pop get(int i)const{Pop p;for(int d=0;d<9;d++)p[d]=f[i+d*area];return p;}
     void put(int i,const Pop& p){for(int d=0;d<9;d++)f[i+d*area]=p[d];}
-    Real inflow(int y)const{Real t=(y+.5f)/ny;return 6*U*t*(1-t);}
-    Grid(int diam,Real speed): D(diam), nx(22*D), ny(41*D/10), stride(nx+2),area((ny+2)*stride),
-        U(speed),tau(.5f+3*speed*D/100),f(9*area),next(9*area),solid(area){
+    Real inflow(int y)const{
+        Real t=(y+.5f)/ny;
+        return 6*U*t*(1-t)*(1+flow.skew*(2*t-1));
+    }
+    Grid(int diam,Real speed,Flow params={},int width=22): flow(params), D(diam), nx(width*D), ny(41*D/10), stride(nx+2),area((ny+2)*stride),
+        U(speed),tau(.5f+3*speed*D/flow.reynolds),f(9*area),next(9*area),solid(area){
         for(int d=0;d<9;d++)off[d]=ex[d]+ey[d]*stride;
         for(int y=0;y<ny;y++)for(int x=0;x<nx;x++){
             const double a=x+.5-2*D,b=y+.5-2*D;
@@ -88,12 +99,18 @@ struct Grid {
         }
     }
     void outer(){
-        // Prescribed parabolic inlet flux, zero gauge pressure outlet (anti-bounce-back).
+        // Modulate the incoming flux at the physical midpoint of each lattice step.
+        Real factor=1;
+        if(flow.amplitude!=0){
+            double t=flow.start+(steps+.5)*.05/D;
+            factor+=flow.amplitude*std::sin(6.283185307179586*flow.frequency*t);
+        }
+        ++steps;
         for(int y=0;y<ny;y++){
             int a=pos(0,y), b=pos(nx-1,y);
             Real r,j,k; macro(get(b),r,j,k);
             j/=(1+r); k/=(1+r);
-            for(int d:{1,5,8}) f[a-off[d]+d*area]=f[a+opp[d]*area]+6*wt[d]*inflow(y);
+            for(int d:{1,5,8}) f[a-off[d]+d*area]=f[a+opp[d]*area]+6*wt[d]*inflow(y)*factor;
             for(int d:{3,6,7}){
                 Real c=-j+ey[d]*k;
                 f[b-off[d]+d*area]=-f[b+opp[d]*area]+wt[d]*(9*c*c-3*(j*j+k*k));
@@ -156,9 +173,10 @@ struct Grid {
         }
     }
     void init(const Real* data){
-        for(int y=0;y<ny;y++)for(int x=0;x<nx;x++,data+=3){
+        for(int y=0;y<ny;y++)for(int x=0;x<nx;x++){
+            const Real* cell=data+3*(y*(22*D)+x);
             int i=pos(x,y);
-            if(!solid[i]) put(i,eq(data[0],data[1]*U*(1+data[0]),data[2]*U*(1+data[0])));
+            if(!solid[i]) put(i,eq(cell[0],cell[1]*U*(1+cell[0]),cell[2]*U*(1+cell[0])));
         }
     }
 };
@@ -187,7 +205,7 @@ struct Domain {
     std::vector<Interface> ghosts;
     std::vector<Covered> covered,edge;
     Real ratio=1;
-    Domain(int d, Real u):c(d,u){}
+    Domain(int d, Real u, Flow params={}):c(d,u,params){}
     Interface stencil(int x,int y)const{
         return {fine->pos(x,y),c.pos(x/2,y/2),2*(x%2)-1,(2*(y%2)-1)*c.stride,{}};
     }
@@ -217,7 +235,7 @@ struct Domain {
     }
     int refine(const uint8_t* mask){
         if(!fine){
-            fine.reset(new Grid(2*c.D,c.U));
+            fine.reset(new Grid(2*c.D,c.U,c.flow,c.flow.compact?10:22));
             active.resize(fine->area);
             // Ratio of POST-collision non-equilibrium parts with acoustic scaling.
             ratio=(fine->tau-1)/(2*(c.tau-1));
@@ -225,14 +243,22 @@ struct Domain {
         Grid& f=*fine;
         ghosts.clear(); covered.clear(); edge.clear();
         std::vector<uint8_t> flags(f.area);
+        // Only the outermost covered parent layer is read by the quadratic
+        // stencil. The second restricted layer supplies its streaming input.
+        std::vector<uint8_t> needed;
+        if(c.flow.compact)needed.assign(c.area,1);
         for(int y=0;y<c.ny;y++)for(int x=0;x<c.nx;x++) if(mask[y*c.nx+x]){
-            if(x<2||y<2||x>=c.nx-2||y>=c.ny-2)return -1;
+            if(x<2||y<2||x>=f.nx/2-2||y>=c.ny-2)return -1;
             int i=c.pos(x,y), j=f.pos(2*x,2*y);
             if(!c.solid[i]){
                 covered.push_back({i,j});
-                bool band=false;
+                bool band=false, rim=false;
                 for(int dy=-2;dy<=2;dy++)for(int dx=-2;dx<=2;dx++)
-                    if(!mask[(y+dy)*c.nx+x+dx])band=true;
+                    if(!mask[(y+dy)*c.nx+x+dx]){
+                        band=true;
+                        if(std::abs(dx)<=1 && std::abs(dy)<=1)rim=true;
+                    }
+                if(c.flow.compact && !rim)needed[i]=0;
                 if(band)edge.push_back({i,j});
             }
             for(int yy=2*y;yy<2*y+2;yy++)for(int xx=2*x;xx<2*x+2;xx++){
@@ -251,6 +277,7 @@ struct Domain {
         }
         active.swap(flags);
         f.build(active.data());
+        if(c.flow.compact)c.build(needed.data());
         return int(ghosts.size());
     }
     void advance(double* out){
@@ -286,6 +313,10 @@ struct Domain {
 }
 extern "C" {
 Domain* create_grid(int d,float u){try{return new Domain(d,u);}catch(...){return nullptr;}}
+Domain* create_flow(int d,float u,float re,float skew,float amp,float freq,double start,int compact){
+    if(d<10 || d>100 || d%10 || !(re>=20 && re<=180))return nullptr;
+    try{return new Domain(d,u,{re,skew,amp,freq,start,compact!=0});}catch(...){return nullptr;}
+}
 int local_grid(Domain* p,const uint8_t* mask){try{return p->refine(mask);}catch(...){return -3;}}
 void init_child(Domain* p,const Real* buffer){if(p->fine)p->fine->init(buffer);}
 void destroy_grid(Domain* p){delete p;}
@@ -294,4 +325,34 @@ void advance_grid(Domain* p,int steps,double* forces){
 }
 void export_grid(Domain* p,Real* buffer){p->field(buffer);}
 void init_grid(Domain* p,const Real* buffer){p->c.init(buffer);}
+
+// Grow connected half-diameter tiles. Hysteresis changes their rank, while
+// the stopping criterion always uses the original, unweighted activity.
+int grow_tiles(const double* activity,const uint8_t* old,double fraction,uint8_t* chosen){
+    constexpr int cols=12, n=72;
+    bool available[n]={};
+    for(int row=1;row<=4;++row)available[row*cols]=true;
+    double total=0, score[n];
+    for(int i=0;i<n;++i){
+        if(!std::isfinite(activity[i]) || activity[i]<0)return -1;
+        score[i]=activity[i]*(old[i]?1.08:1.);
+        total+=activity[i];
+        chosen[i]=0;
+    }
+    double captured=0;
+    for(int count=1;count<=36;++count){
+        int best=-1;
+        for(int i=0;i<n;++i)if(available[i] && (best<0 || score[i]>score[best]))best=i;
+        if(best<0)return -1;
+        captured+=activity[best];
+        chosen[best]=1;
+        available[best]=false;
+        if(count>=16 && captured>=fraction*total)return count;
+        if(best>=cols && !chosen[best-cols])available[best-cols]=true;
+        if(best<n-cols && !chosen[best+cols])available[best+cols]=true;
+        if(best%cols && !chosen[best-1])available[best-1]=true;
+        if(best%cols<cols-1 && !chosen[best+1])available[best+1]=true;
+    }
+    return 36;
+}
 }
